@@ -51,7 +51,7 @@ Las esferas se conservan ocultas y puedes crear otra cuando quieras"""
 
     levels: BoolProperty(
         name="Niveles de subdivisión", default=False,
-        description="Con la piel adaptativa, guarda cada densidad como un nivel de Multirresolución: "
+        description="Con la piel ligera, guarda cada densidad como un nivel de Multirresolución: "
                     "corriges en el bajo y detallas en el alto")
 
     @classmethod

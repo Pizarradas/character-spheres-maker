@@ -8,16 +8,15 @@ Todo está en la vista 3D: pulsa **N** y abre la pestaña **Body Spheres**.
 | --- | --- |
 | Figura de esferas | Mujer, hombre, minotauro, zorro, perro, araña, pulpo, elefante, pájaro, pez o serpiente. Solo esferas y enlaces |
 | Esfera suelta | Empezar de cero, también solo con esferas |
-| Cuerpo estructurado | Mujer u hombre en dos capas. Con formas y músculos |
-| Maniquí | Heroína, Héroe, Musa o Titán: figuras con juntas y perfiles marcados. Musa y Titán llevan la ingle alta, el hombro en casquete y el pie liso |
-| Personaje estilizado | Una especie combinada con una forma de cuerpo |
-| Figura humana | Proporciones ajustables y siete tipos de cuerpo |
-| Animal | Cuadrúpedos, aves, peces y criaturas, con formas achatadas |
+| Maniquí | Heroína, Héroe, Musa o Titán: figuras con juntas, también solo con esferas. Musa y Titán llevan la ingle alta, el hombro en casquete y el pie liso |
+| Personaje estilizado | Una especie combinada con una forma de cuerpo, solo con esferas |
 
 ## Las dos vistas
 
 - **Esferas:** para trabajar. Es la rápida.
 - **Piel:** para comprobar el resultado.
+
+Las figuras de versiones anteriores, con formas y volúmenes, usan estos colores:
 
 | Color | Significado |
 | --- | --- |
@@ -29,12 +28,13 @@ Todo está en la vista 3D: pulsa **N** y abre la pestaña **Body Spheres**.
 
 Para ver los colores, el sombreado Sólido debe tener el color en **Material**.
 
-En las figuras de esferas solo hay tres tonos: claro para las esferas que editas y dos oscuros, alternos, para los enlaces.
+Todo lo que se crea ahora usa solo tres tonos: claro para las esferas que editas y dos oscuros, alternos, para los enlaces.
 
 ## Figuras de esferas
 
 Todo son esferas. Los enlaces se calculan solos: pasan del tamaño del padre al del hijo.
 
+- **Para ensanchar una zona, pon esferas hermanas** a los lados. Así están hechos los torsos de los maniquíes y de los personajes.
 - **Para dar forma, añade esferas**, no las achates. Un gemelo es una esfera más ancha en la pierna; un pecho es una esfera hija del torso.
 - **Una esfera hija solo se une a su padre.** Lo que está cerca pero no unido queda separado en la malla.
 - **Da el glúteo con la cadera.** Colócala algo hacia atrás en la cadena de la pierna: una esfera aparte ahí pliega la malla.
@@ -44,12 +44,23 @@ En **Piel** eliges el acabado:
 
 | Acabado | Qué hace |
 | --- | --- |
-| Adaptativa | Quads que siguen la estructura. **Densidad** 1 es la caja mínima, 2 la malla facetada y 4 una superficie suave. **Anillos** añade cortes entre esferas. **Membrana** rellena axilas, ingles y la base de los dedos |
-| Unificada | Una superficie uniforme que funde lo que se toca |
+| Ligera | Quads que siguen la estructura. **Densidad** 1 es la caja mínima, 2 la malla facetada y 4 una superficie suave. **Anillos** añade cortes entre esferas. **Relleno** cierra axilas, ingles y la base de los dedos |
+| Fundido | Una superficie uniforme que une lo que se toca |
+| Por piezas | Masas separadas que se solapan. Es el de los personajes |
+| Maniquí | Silueta continua cortada por juntas finas |
 
-**Cuencas.** Una cuenca hunde la malla y crea bucles a su alrededor: sirve para ojos, boca u orificios. **Piezas > Cuencas de ojos y boca** las coloca todas; con **V** abres una donde quieras. Las figuras de esferas ya las traen; para quitar una, bórrala con Alt + clic en la vista Esferas. Solo se ven en el acabado Adaptativa, y se ven limpias desde densidad 3.
+**Cuencas.** Una cuenca hunde la malla y crea bucles a su alrededor: sirve para ojos, boca u orificios. **Piezas > Cuencas de ojos y boca** las coloca todas; con **V** abres una donde quieras. Las figuras de esferas ya las traen; para quitar una, bórrala con Alt + clic en la vista Esferas. En el acabado Ligera se ven limpias desde densidad 3.
 
-**Pasar a solo esferas** convierte una figura con formas y volúmenes. Los elimina, así que revisa el resultado. Puedes deshacerlo.
+**Pasar a solo esferas** convierte una figura de una versión anterior, con formas y volúmenes. Los elimina, así que revisa el resultado. Puedes deshacerlo.
+
+## Buenas prácticas
+
+1. Empieza por la cadera y deja los dedos para el final.
+2. Coloca todo con densidad 1. Sube a 2 y a 3 cuando la silueta funcione.
+3. Cambia de tamaño poco a poco de una esfera a la siguiente.
+4. Da a cada rama su propia dirección. Si dos coinciden, ramifica desde otra esfera.
+5. Refuerza codos y rodillas antes de doblarlos.
+6. Pasa **Revisar figura** antes de crear la malla.
 
 ## Editar
 
@@ -100,7 +111,7 @@ En **Mi cabeza**, elige una malla y pulsa **Colocar cabeza**. Seguirá al cuello
 
 **Crear malla** genera un objeto normal y oculta las esferas, que se conservan. **Crear malla con esqueleto** añade además un hueso por tramo y un hueso «Raíz» que mueve toda la figura.
 
-**Crear malla con niveles** aparece con la piel adaptativa y densidad 2 o más. Guarda cada densidad como un nivel del modificador Multirresolución: corriges el volumen en el bajo y esculpes el detalle en el alto.
+**Crear malla con niveles** aparece con la piel ligera y densidad 2 o más. Guarda cada densidad como un nivel del modificador Multirresolución: corriges el volumen en el bajo y esculpes el detalle en el alto.
 
 ## Si va lento
 

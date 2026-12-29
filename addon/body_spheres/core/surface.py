@@ -16,8 +16,13 @@ def skin_mesh(tree, resolution=160, blend=0.6, smooth=4, curve=1.0, quick=False)
     return V, F
 
 
+def bulge(ln, K, c):
+    return K[c] / 4 if ln.parent[c] >= 0 else 0.0
+
+
 def solve_surface(sub, ln, K, KC, h, rho, sym, smooth, quick):
-    ends = np.array([np.linalg.norm(e, axis=1) for x in sub for e in x[2:4]]
+    # al fundirse, dos esferas casi iguales abultan hasta un cuarto del radio de fusión
+    ends = np.array([np.linalg.norm(e, axis=1) + bulge(ln, K, x[4]) for x in sub for e in x[2:4]]
                     + [np.linalg.norm(x[1], axis=1) for x in ln.loose])
     pts = np.array([c for x in sub for c in x[:2]] + [x[0] for x in ln.loose])
     lo, hi = (pts - ends).min(0), (pts + ends).max(0)

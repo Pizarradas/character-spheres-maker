@@ -7,18 +7,18 @@ from .mannequins import mannequin
 
 
 def loose_piece(tag, rows, pairs):
-    """Pieza definida a mano: (x, y, z, r, padre[, forma]) en radios del padre."""
+    """Pieza definida a mano: (x, y, z, r, padre) en radios del padre."""
     t = dict(kind='part', tag=tag, upright=True, C=[], R=[], P=[], M=[], S=[], Q=[], T=[])
     n = len(rows)
     for side in ((1, -1) if pairs else (1,)):
         base = 0 if side == 1 else n
         for k, row in enumerate(rows):
-            x, y, z, r, p = row[:5]
+            x, y, z, r, p = row
             t['C'].append([x * side, y, z])
             t['R'].append(r)
             t['P'].append(p + base if p >= 0 else -1)
             t['M'].append((k + n if side == 1 else k) if pairs else k)
-            t['S'].append(list(row[5]) if len(row) > 5 else [1, 1, 1])
+            t['S'].append([1, 1, 1])
             t['Q'].append(list(FRONT))
             t['T'].append(tag)
     return t
@@ -39,9 +39,9 @@ def builtin():
     t = humanoid()
     out['head'] = ("Cabeza", extract(t, t.T.index('head')))
     out['ears'] = ("Orejas", loose_piece('ear', [
-        (.92, .05, -.12, .13, -1, (.6, 1, 1)), (1.06, .10, .06, .17, 0, (.4, 1, 1.25))], True))
+        (.92, .05, -.12, .13, -1), (1.06, .10, .06, .17, 0)], True))
     out['cat'] = ("Orejas de gato", loose_piece('ear', [
-        (.52, .0, .72, .24, -1, (1.1, .6, 1)), (.68, .02, 1.22, .05, 0)], True))
+        (.52, .0, .72, .24, -1), (.68, .02, 1.22, .05, 0)], True))
     out['horns'] = ("Cuernos", loose_piece('horn', [
         (.50, -.25, .74, .17, -1), (.86, -.30, 1.08, .13, 0), (.92, -.38, 1.50, .035, 1)], True))
     out['tail'] = ("Cola", loose_piece('tail', [

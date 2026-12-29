@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 from body_spheres.anatomy import poses, volumes
-from body_spheres.catalog import animals, zspheres
+from body_spheres.catalog import characters, figures
 from body_spheres.core import Tree, adaptive_mesh, bad_edges, chain_mesh
 
 
@@ -12,32 +12,32 @@ def volume(V, F):
     return float((a * (np.cross(b, c) + np.cross(c, d))).sum() / 6)
 
 
-@pytest.mark.parametrize("kind", zspheres.FIGURES)
+@pytest.mark.parametrize("kind", figures.FIGURES)
 def test_only_spheres(kind):
-    t = zspheres.figure(kind)
+    t = figures.figure(kind)
     assert (t.S == 1).all() and (t.V <= 0).all()       # las cuencas también son esferas
     assert (t.V == -1).any()
     assert t.is_symmetric() == (kind != "SNAKE")
 
 
 @pytest.mark.parametrize("density", [1, 2, 3])
-@pytest.mark.parametrize("kind", zspheres.FIGURES)
+@pytest.mark.parametrize("kind", figures.FIGURES)
 def test_mesh_is_closed_quads(kind, density):
-    V, F, own = adaptive_mesh(zspheres.figure(kind), density)
+    V, F, own = adaptive_mesh(figures.figure(kind), density)
     assert F.shape[1] == 4 and all(len(set(f)) == 4 for f in F.tolist())
     assert bad_edges(F) == 0 and np.isfinite(V).all()
     assert volume(V, F) > 0 and len(own) == len(V)
 
 
-@pytest.mark.parametrize("kind", animals.ANIMALS)
+@pytest.mark.parametrize("kind", characters.SPECIES)
 def test_older_figures_also_work(kind):
-    _, F, _ = adaptive_mesh(animals.ANIMALS[kind][2](), 2)
+    _, F, _ = adaptive_mesh(characters.character(kind), 2)
     assert bad_edges(F) == 0
 
 
 @pytest.mark.parametrize("name", poses.POSES)
 def test_poses_stay_closed(name):
-    t = zspheres.figure("WOMAN")
+    t = figures.figure("WOMAN")
     assert poses.pose(t, name)
     assert bad_edges(adaptive_mesh(t, 2)[1]) == 0
 
@@ -45,7 +45,7 @@ def test_poses_stay_closed(name):
 @pytest.mark.parametrize("kind", ["WOMAN", "MAN", "BEAST"])
 def test_skin_keeps_the_form(kind):
     """La piel llega a la punta de cada extremo y no se despega de las esferas."""
-    t = zspheres.figure(kind).only_spheres()        # sin cuencas: una boca vacía la punta
+    t = figures.figure(kind).only_spheres()        # sin cuencas: una boca vacía la punta
     V, _, _ = adaptive_mesh(t, 4)
     for i in range(len(t)):
         if not t.links_from(i):
@@ -70,7 +70,7 @@ def test_close_limbs_do_not_merge():
 
 
 def test_symmetric_figure_gives_symmetric_mesh():
-    V, _, _ = adaptive_mesh(zspheres.figure("MAN"), 2)
+    V, _, _ = adaptive_mesh(figures.figure("MAN"), 2)
     mirror = V * (-1, 1, 1)
     far = max(np.linalg.norm(V - p, axis=1).min() for p in mirror)
     assert far < 1e-6
@@ -82,16 +82,16 @@ def test_single_sphere():
 
 
 def test_view_is_made_of_spheres():
-    t = zspheres.figure("WOMAN")
+    t = figures.figure("WOMAN")
     V, F, kind = chain_mesh(t)
     assert len(F) == len(kind) and len(V) // len(F) == 1
     assert set(np.unique(kind)) == {4, 14, 15, 16}     # 4: las cuencas de la cara
 
 
 @pytest.mark.parametrize("web", [.4, 1])
-@pytest.mark.parametrize("kind", zspheres.FIGURES)
+@pytest.mark.parametrize("kind", figures.FIGURES)
 def test_web_fills_the_folds(kind, web):
-    t = zspheres.figure(kind)
+    t = figures.figure(kind)
     V, F, _ = adaptive_mesh(t, 2, web=web)
     plain, G, _ = adaptive_mesh(t, 2)
     assert bad_edges(F) == 0 and np.array_equal(F, G)
@@ -100,7 +100,7 @@ def test_web_fills_the_folds(kind, web):
 
 def test_web_keeps_limbs_apart():
     """La membrana llega solo a la ramificación: lejos de ella nada cambia."""
-    t = zspheres.figure("WOMAN")
+    t = figures.figure("WOMAN")
     plain, web = (adaptive_mesh(t, 3, web=w)[0] for w in (0, 1))
     moved = np.linalg.norm(web - plain, axis=1)
     shin = (plain[:, 2] > .12) & (plain[:, 2] < .25)
@@ -117,9 +117,9 @@ def test_socket_sinks_the_mesh(density):
     assert max(np.linalg.norm(V - p, axis=1).min() for p in V * (-1, 1, 1)) < 1e-6
 
 
-@pytest.mark.parametrize("kind", zspheres.FIGURES)
+@pytest.mark.parametrize("kind", figures.FIGURES)
 def test_face_sockets_stay_closed(kind):
-    t = zspheres.figure(kind)
+    t = figures.figure(kind)
     own = int((t.V == -1).sum())
     made = volumes.add_sockets(t)
     assert made == (0 if kind in ("SPIDER", "SNAKE") else 3)       # sin cabeza central conservan las suyas

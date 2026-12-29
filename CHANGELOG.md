@@ -1,5 +1,18 @@
 # Historial de cambios
 
+## [0.14.0] - 2026-12-29
+
+Todo se crea solo con esferas.
+
+- Heroína, Héroe, Musa y Titán rehechos sin formas achatadas. Las zonas anchas son esferas hermanas.
+- Los diez personajes estilizados también salen hechos de esferas. El Pájaro tiene plumas y la Rana, los ojos más altos.
+- Manos, pies y piezas incluidas, solo con esferas.
+- Retirados «Cuerpo estructurado», «Figura humana» y el «Animal» antiguo: usaban formas achatadas. Las figuras guardadas se abren y se editan igual.
+- Cualquier figura puede usar los cuatro acabados: Ligera, Fundido, Por piezas y Maniquí.
+- «Adaptativa» pasa a llamarse «Ligera» y «Membrana», «Relleno».
+- Una esfera que solo ensancha a su padre ya no corta la cadena.
+- El acabado Por piezas no falla cuando dos esferas casi iguales se funden.
+
 ## [0.13.0] - 2026-12-29
 
 Animales hechos solo con esferas y dos maniquíes nuevos.
@@ -9,7 +22,6 @@ Animales hechos solo con esferas y dos maniquíes nuevos.
 - La Araña reparte las patas entre dos esferas y el Pájaro tiene una cadena por pluma.
 - «Cuencas de ojos y boca» ya no borra las de una figura sin cabeza central.
 - Imágenes de la documentación renovadas.
-
 - Maniquíes nuevos, Musa y Titán: cabeza en huevo, cuello suelto, ingle alta, hombro en casquete y pie liso.
 - La ingle puede cortarse con la inclinación que se quiera, y gira con la pierna al posar.
 - Las juntas curvas del maniquí tienen el mismo ancho en todo el recorrido, sin bordes dentados.
@@ -18,7 +30,7 @@ El botón «Animal» sigue dando las versiones anteriores, con formas achatadas.
 
 ## [0.12.0] - 2026-12-29
 
-Mujer, Hombre y Minotauro rehechos desde cero con las normas de ZSpheres.
+Mujer, Hombre y Minotauro rehechos desde cero, solo con esferas.
 
 - Traen cuencas de ojos y boca, y esferas de apoyo en codos y rodillas.
 - El grosor cambia poco a poco: hombros redondeados, torso continuo y talón integrado.
@@ -29,7 +41,7 @@ Mujer, Hombre y Minotauro rehechos desde cero con las normas de ZSpheres.
 
 ## [0.11.0] - 2026-12-29
 
-Mejoras a partir de tutoriales de ZSpheres. Las fuentes están en `docs/investigacion-zspheres.md`.
+Mejoras de modelado con esferas.
 
 - Cuencas para ojos, boca y orificios en las figuras de solo esferas.
 - «Membrana» rellena axilas, ingles y la base de los dedos.
@@ -75,7 +87,7 @@ Primera versión en repositorio propio. Genera las mismas figuras que la 0.8.0.
 
 ## [0.7.1] - 2026-12-29
 
-- Manos y pies con estructura de ZSpheres y más detalle en los maniquíes.
+- Manos y pies con una esfera por articulación y más detalle en los maniquíes.
 - Bases nuevas: Zorro y Bestia.
 - El esqueleto tiene un hueso raíz.
 - La cabeza propia sigue al cuello y su panel ya no se bloquea.

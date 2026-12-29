@@ -6,7 +6,7 @@ from .field import distance_field, prepare
 from .links import Links
 from .pieces import FRONT_ARC, SLOPE, split_pieces
 from .rotation import FLIP
-from .surface import extract_surface, solve_surface
+from .surface import bulge, extract_surface, solve_surface
 from .tree import Tree
 
 
@@ -168,7 +168,7 @@ def _mannequin(tree, resolution, blend, smooth, curve, quick, gap, tall=None, en
         else:
             tagged.append((*x[:4], x[4], k, piece[k], False))
 
-    ends = np.array([np.linalg.norm(e, axis=1) for x in sub for e in x[2:4]])
+    ends = np.array([np.linalg.norm(e, axis=1) + bulge(ln, K, x[4]) for x in sub for e in x[2:4]])
     pts = np.array([c for x in sub for c in x[:2]])
     lo, hi = (pts - ends).min(0), (pts + ends).max(0)
     origin = lo - 3 * h

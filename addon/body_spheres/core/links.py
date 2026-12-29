@@ -45,6 +45,11 @@ class Links:
                 return None
             return cands[0]
 
+        def main_of(kids):
+            """Hijos por los que puede seguir la cadena. Una rama que solo ensancha a su
+            padre, con todas sus esferas unidas a él, no la corta."""
+            return [k for k in kids if any(tree.J[x][0] != -2 for x in tree.branch(k))] or kids
+
         for root in np.flatnonzero(tree.P < 0):
             root = int(root)
             kids = tree.links_from(root)
@@ -54,16 +59,17 @@ class Links:
                 self.node.append(-1)
             main = len(self.parent) - 1
             home[root] = main
+            ways = main_of(kids)
             pair = pick([(-float(unit(root, x) @ unit(root, y)), x, y)
-                         for x in kids for y in kids if x < y
+                         for x in ways for y in ways if x < y
                          and min(size[x], size[y]) > 0.4 * size[root]])
-            trunk = [k for k in kids if tree.T[k] == tree.T[root]]
+            trunk = [k for k in ways if tree.T[k] == tree.T[root]]
             if (limbs and pair and len(trunk) == 1 and int(tree.M[pair[1]]) == pair[2]
                     and tree.T[pair[1]] != tree.T[root]):
                 pair = None
             through = []
-            if len(kids) == 1:
-                through = kids
+            if len(ways) == 1:
+                through = ways
             elif pair and pair[0] > 0.2:
                 through = list(pair[1:])
             elif len(trunk) == 1:
@@ -91,9 +97,10 @@ class Links:
                     done = set()
                     a = entering[m]
                     u = unit(tree.P[m], m) if tree.P[m] >= 0 else np.zeros(3)
-                    best = pick([(float(u @ unit(m, k)), k) for k in kids
-                                 if len(kids) == 1 or size[k] > 0.4 * size[m]])
-                    if best and (len(kids) == 1 or best[0] > 0.2):
+                    ways = main_of(kids)
+                    best = pick([(float(u @ unit(m, k)), k) for k in ways
+                                 if len(ways) == 1 or size[k] > 0.4 * size[m]])
+                    if best and (len(ways) == 1 or best[0] > 0.2):
                         k = best[1]
                         b = seg(m, k, ch, E[m])
                         self.joins.append((a, b, False, best[0]))

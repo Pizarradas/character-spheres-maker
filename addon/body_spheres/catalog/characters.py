@@ -110,7 +110,7 @@ SPECIES = {
     'FROG': ("Rana", dict(
         skull=(1.0, (1.36, 1.02, .74)), body='BALL', scale=1.15, tail=None, feet='LONG',
         chains=(((0, -.52, -.18, .66, (1.45, .85, .62)),),), ears=(),
-        bits=(("Párpado", .62, -.18, .62, .40, (1, 1, .95), 1), ("Ojo", .66, -.38, .66, .27, (1, 1, 1), 2)))),
+        bits=(("Párpado", .66, -.14, .84, .40, (1, 1, .95), 1), ("Ojo", .72, -.40, .92, .27, (1, 1, 1), 2)))),
     'HUMAN': ("Persona", dict(
         skull=(1.0, (.94, 1.02, 1.0)), body='BEAN', scale=1.08, tail=None, feet='SHOE',
         chains=(((0, -.22, -.66, .58, (1.02, 1.0, .88)),),),
@@ -187,9 +187,14 @@ def character(species='BEAR', shape='AUTO', exaggeration=1.0, head=1.0, hands='A
     la, lb, *ar = b['arm']
     if sp.get('wings'):
         k = sh
-        for d, r, s in (((.42, .02, -.30), .9, (.45, 1.5, 1)), ((.85, .06, -.74), .95, (.36, 2.1, 1)),
-                        ((1.10, .10, -1.20), .75, (.32, 2.2, 1)), ((1.18, .12, -1.62), .40, (.32, 1.7, 1))):
-            k = t.add(k, (x, y, z) + np.array(d) * (la + lb) * .72, ar[2] * r, True, s, None, 'wing')
+        unit = (la + lb) * .72
+        for d, r in (((.42, .02, -.26), .62), ((.86, .04, -.50), .56), ((1.22, .08, -.92), .48)):
+            k = t.add(k, (x, y, z) + np.array(d) * unit, ar[2] * r, True, tag='wing')
+            for back in (.10, .42):     # dos plumas por esfera, abiertas hacia atrás
+                tip = np.array(d) + (.10 - back * .2, back, -.72 + back * .5)
+                mid = np.array(d) * .5 + tip * .5
+                f = t.add(k, (x, y, z) + mid * unit, ar[2] * r * .86, True, tag='wing')
+                t.add(f, (x, y, z) + tip * unit, ar[2] * r * .45, True, tag='wing')
     else:
         wrist = _limb(t, sh, 'arm', ((.60, .04, -.80), (.42, -.26, -.87)), (la, lb),
                       [ex(r) for r in ar], 'arm')
@@ -218,6 +223,8 @@ def character(species='BEAR', shape='AUTO', exaggeration=1.0, head=1.0, hands='A
                   FRONT if sp['tail'] == 'FAN' else None, 'tail')
     if sp.get('crest'):
         _crest(t, [skull, neck, chest, pelvis] + [i for i in range(len(t)) if t.T[i] == 'tail'])
+    # las tablas usan formas alargadas; la figura sale siempre hecha de esferas
+    t = t.rounded(whole=('arm', 'leg', 'hand', 'foot'))
     t.C[:, 2] -= t.bounds()[0][2]
     return t
 

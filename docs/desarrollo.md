@@ -28,7 +28,7 @@ pip install bpy==5.2.3
 | --- | --- |
 | `test_architecture.py` | Que las capas no se mezclen |
 | `test_core.py` | Edición del árbol y malla cerrada |
-| `test_adaptive.py` | Piel adaptativa, membrana y cuencas |
+| `test_adaptive.py` | Piel ligera, relleno y cuencas |
 | `test_review.py` | Avisos sobre la estructura |
 | `test_anatomy.py` | Articulaciones, poses, proporciones y piezas |
 | `test_catalog.py` | Cada figura del catálogo |

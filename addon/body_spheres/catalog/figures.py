@@ -9,7 +9,7 @@ import numpy as np
 from ..anatomy import volumes
 from ..anatomy.labels import FRONT
 from ..core.tree import Tree
-from . import zanimals
+from . import animals
 
 
 def _hand(scale, wrist, aim):
@@ -145,7 +145,7 @@ def _grow(branches, sym=True):
     return t, made
 
 
-FIGURES = {k: v[:2] for k, v in {**BODIES, **zanimals.ANIMALS}.items()}
+FIGURES = {k: v[:2] for k, v in {**BODIES, **animals.ANIMALS}.items()}
 
 
 def figure(kind='WOMAN'):
@@ -154,8 +154,8 @@ def figure(kind='WOMAN'):
         volumes.add_sockets(t)
     else:
         sym = kind != 'SNAKE'
-        t, made = _grow(zanimals.ANIMALS[kind][2], sym)
-        for branch, k, d, r, name in zanimals.ANIMALS[kind][3]:
+        t, made = _grow(animals.ANIMALS[kind][2], sym)
+        for branch, k, d, r, name in animals.ANIMALS[kind][3]:
             i = made[branch][k]
             d, r = np.array(d) / np.linalg.norm(d), r * t.R[i]
             t.add_volume(i, t.C[i] + d * (t.R[i] - .35 * r), r, sym, -1, name=name)

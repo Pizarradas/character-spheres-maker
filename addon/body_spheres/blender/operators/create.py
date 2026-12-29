@@ -6,20 +6,18 @@ import bpy
 from bpy.props import BoolProperty, EnumProperty, FloatProperty
 
 from ...anatomy import poses, proportions
-from ...anatomy import volumes as volume_layer
 from ...catalog import characters as character_catalog
-from ...catalog import humanoid, mannequins, structures, zspheres
-from ...catalog.animals import ANIMALS
+from ...catalog import figures, mannequins
 from ...core import tree
-from ..figure import commit, load_tree, new_object, set_type, to_object_mode
-from .base import TYPE_ITEMS, Base
+from ..figure import commit, load_tree, new_object, to_object_mode
+from .base import Base
 
 
-def only_spheres(ob):
-    """Acabado de las figuras hechas solo con esferas."""
+def only_spheres(ob, join='ADAPTIVE'):
+    """Marca la figura como hecha solo con esferas y elige su acabado."""
     s = ob.body_spheres
     s.pure = True
-    s.join = 'ADAPTIVE'
+    s.join = join
     s.web = .4
     return ob
 
@@ -38,24 +36,24 @@ class BS_OT_new(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class BS_OT_zsphere(bpy.types.Operator):
-    """Figura construida solo con esferas y sus enlaces, sin formas achatadas ni volúmenes"""
-    bl_idname = "body_spheres.zsphere"
+class BS_OT_figure(bpy.types.Operator):
+    """Figura construida solo con esferas y sus enlaces, sin formas achatadas"""
+    bl_idname = "body_spheres.figure"
     bl_label = "Figura de esferas"
     bl_options = {'REGISTER', 'UNDO'}
 
-    kind: EnumProperty(name="Figura", items=[(k, *v) for k, v in zspheres.FIGURES.items()])
+    kind: EnumProperty(name="Figura", items=[(k, *v) for k, v in figures.FIGURES.items()])
     height: FloatProperty(name="Altura", default=1.75, min=0.05, unit='LENGTH')
     pose: EnumProperty(name="Pose", items=[(k, v[0], v[1]) for k, v in poses.POSES.items()])
 
     def execute(self, context):
         to_object_mode(context)
-        t = zspheres.figure(self.kind)
+        t = figures.figure(self.kind)
         lo, hi = t.bounds()
         proportions.scale_all(t, self.height / (hi[2] - lo[2]))
         if self.pose != 'A':
             poses.pose(t, self.pose)
-        ob = only_spheres(new_object(context, zspheres.FIGURES[self.kind][0], t))
+        ob = only_spheres(new_object(context, figures.FIGURES[self.kind][0], t))
         ob.body_spheres.symmetry = t.is_symmetric()
         if (t.V < 0).any():
             ob.body_spheres.density = 3     # con menos, las cuencas de la cara salen arrugadas
@@ -75,33 +73,6 @@ class BS_OT_only_spheres(Base, bpy.types.Operator):
         return {'FINISHED'}
 
 
-class BS_OT_humanoid(bpy.types.Operator):
-    """Crea una figura completa que luego puedes cambiar a tu gusto"""
-    bl_idname = "body_spheres.humanoid"
-    bl_label = "Figura humana"
-    bl_options = {'REGISTER', 'UNDO'}
-
-    kind: EnumProperty(name="Tipo", items=TYPE_ITEMS)
-    height: FloatProperty(name="Altura", default=1.75, min=0.05, unit='LENGTH')
-    hand: EnumProperty(name="Manos", items=[
-        ('4', "5 dedos", ""), ('3', "4 dedos (cartoon)", ""), ('0', "Manopla", "")])
-    muscles: BoolProperty(name="Musculatura", default=False,
-                          description="Añade volúmenes de los músculos principales")
-
-    def execute(self, context):
-        to_object_mode(context)
-        ob = new_object(context, "Cuerpo", humanoid.humanoid(int(self.hand)))
-        t = load_tree(ob)
-        if self.muscles:
-            volume_layer.add_muscles(t)
-        set_type(ob, t, self.kind)
-        lo, hi = t.bounds()
-        proportions.scale_all(t, self.height / (hi[2] - lo[2]))
-        t.C[:, 2] -= t.bounds()[0][2]
-        commit(ob, t)
-        return {'FINISHED'}
-
-
 SPECIES_ITEMS = [(k, v[0], "") for k, v in character_catalog.SPECIES.items()]
 
 
@@ -110,7 +81,7 @@ SHAPE_ITEMS = [('AUTO', "La de la especie", "Forma pensada para esa especie")] +
 
 
 class BS_OT_hero(bpy.types.Operator):
-    """Figura de maniquí con perfiles muy diseñados, lista para esculpir encima"""
+    """Maniquí con juntas hecho solo con esferas, listo para posar o esculpir encima"""
     bl_idname = "body_spheres.hero"
     bl_label = "Maniquí"
     bl_options = {'REGISTER', 'UNDO'}
@@ -138,36 +109,8 @@ class BS_OT_hero(bpy.types.Operator):
         s.symmetry = t.is_symmetric()
         s.resolution, s.smooth = 260, 3
         s.curve = mannequins.FIGURES[self.kind]['curve']
-        s.join = 'CUT'
+        only_spheres(ob, 'CUT')
         s.show_skin = True
-        return {'FINISHED'}
-
-
-class BS_OT_structure(bpy.types.Operator):
-    """Cuerpo en dos capas: una esfera por articulación y los volúmenes encima.
-Es la base más cómoda para posar"""
-    bl_idname = "body_spheres.structure"
-    bl_label = "Cuerpo estructurado"
-    bl_options = {'REGISTER', 'UNDO'}
-
-    kind: EnumProperty(name="Cuerpo", items=[
-        (k, v['name'], v['about']) for k, v in structures.STRUCTURES.items()])
-    volumes: BoolProperty(name="Volúmenes", default=True,
-                          description="Añade la capa de músculos sobre la estructura")
-    height: FloatProperty(name="Altura", default=1.75, min=0.05, unit='LENGTH')
-    pose: EnumProperty(name="Pose", items=[(k, v[0], v[1]) for k, v in poses.POSES.items()])
-
-    def execute(self, context):
-        to_object_mode(context)
-        t = structures.structured(self.kind, self.volumes)
-        lo, hi = t.bounds()
-        proportions.scale_all(t, self.height / (hi[2] - lo[2]))
-        if self.pose != 'A':
-            poses.pose(t, self.pose)
-        ob = new_object(context, structures.STRUCTURES[self.kind]['name'], t)
-        s = ob.body_spheres
-        s.symmetry = t.is_symmetric()
-        s.resolution = 220
         return {'FINISHED'}
 
 
@@ -188,7 +131,7 @@ class BS_OT_character(bpy.types.Operator):
     height: FloatProperty(name="Altura", default=1.5, min=0.05, unit='LENGTH')
     pose: EnumProperty(name="Pose", items=[(k, v[0], v[1]) for k, v in poses.POSES.items()])
     pieces: BoolProperty(name="Por piezas", default=True,
-                         description="Masas separadas y solapadas, como un maniquí")
+                         description="Masas separadas y solapadas")
 
     def execute(self, context):
         to_object_mode(context)
@@ -201,7 +144,7 @@ class BS_OT_character(bpy.types.Operator):
         ob = new_object(context, character_catalog.SPECIES[self.species][0], t)
         s = ob.body_spheres
         s.symmetry = t.is_symmetric()
-        s.join = 'PIECES' if self.pieces else 'FUSED'
+        only_spheres(ob, 'PIECES' if self.pieces else 'FUSED')
         s.show_skin = True
         return {'FINISHED'}
 
@@ -215,26 +158,5 @@ class BS_OT_surprise(bpy.types.Operator):
         return bpy.ops.body_spheres.character(**character_catalog.random_choice(random.Random()))
 
 
-class BS_OT_animal(bpy.types.Operator):
-    """Crea un animal que luego puedes cambiar a tu gusto"""
-    bl_idname = "body_spheres.animal"
-    bl_label = "Animal"
-    bl_options = {'REGISTER', 'UNDO'}
-
-    kind: EnumProperty(name="Animal", items=[(k, v[0], v[1]) for k, v in ANIMALS.items()])
-    size: FloatProperty(name="Tamaño", default=1, min=0.01, soft_max=5,
-                        description="Multiplica el tamaño del animal")
-
-    def execute(self, context):
-        to_object_mode(context)
-        name, _, make = ANIMALS[self.kind]
-        t = make()
-        proportions.scale_all(t, self.size)
-        t.C[:, 2] -= t.bounds()[0][2]
-        new_object(context, name, t)
-        return {'FINISHED'}
-
-
-CLASSES = (BS_OT_new, BS_OT_zsphere, BS_OT_only_spheres, BS_OT_humanoid,
-           BS_OT_hero, BS_OT_structure, BS_OT_character,
-           BS_OT_surprise, BS_OT_animal)
+CLASSES = (BS_OT_new, BS_OT_figure, BS_OT_only_spheres, BS_OT_hero, BS_OT_character,
+           BS_OT_surprise)

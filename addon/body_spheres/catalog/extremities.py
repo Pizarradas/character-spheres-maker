@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: MIT
-"""Manos y pies con estructura de ZSpheres."""
+"""Manos y pies hechos con esferas."""
 import numpy as np
-
-from ..anatomy.labels import FRONT
 
 # Una esfera por articulación: muñeca, un hueso de palma por dedo, nudillo, dos
 # articulaciones y yema. (lado, atrás, inicio) del nudillo, largo del dedo,
@@ -12,7 +10,7 @@ RAYS = ((-.70, .05, 1.92, 1.86, .235, .08), (-.235, .12, 2.02, 2.10, .248, .16),
 
 
 def hand_figure(t, wrist, w, curl=1.0, slim=1.0):
-    """Mano con la estructura habitual de ZSpheres: cada falange es el tramo
+    """Mano con una esfera por articulación: cada falange es el tramo
     entre dos esferas y el pulgar nace de una bola grande en la palma. w es la mitad
     del ancho de la palma."""
     down = t.direction(wrist)
@@ -27,15 +25,15 @@ def hand_figure(t, wrist, w, curl=1.0, slim=1.0):
     def at(d, b, i):
         return c + (down * d + back * b + palm * i) * w
 
-    def add(p, d, b, i, r, shape=(1, 1, 1)):
-        return t.add(p, at(d, b, i), r * w, True, shape, None, 'hand')
+    def add(p, d, b, i, r):
+        return t.add(p, at(d, b, i), r * w, True, tag='hand')
     first = len(t)
-    carpus = add(wrist, .55, .02, .02, .68, (.70, 1.06, 1.05))
+    carpus = add(wrist, .55, .02, .02, .60)
     for n, (b, up, d, length, r, a) in enumerate(RAYS):
         r *= slim
         # hueso de la palma: ancho para que la mano no se abra, y algo arqueado
-        k = add(carpus, .55 + (d - .55) * .52, b * .80, .04 - up * .6, .43, (.92, 1.0, 1.35))
-        k = add(k, d, b, -up, r * 1.14, (1, 1.04, 1))            # nudillo
+        k = add(carpus, .55 + (d - .55) * .52, b * .80, .04 - up * .6, .42)
+        k = add(k, d, b, -up, r * 1.15)            # nudillo
         i = -up
         for part, bend, size in ((.46, .24 + a * .8, 1.0), (.30, .16 + a * .5, .90), (.24, 0, .74)):
             step = length * part
@@ -45,11 +43,10 @@ def hand_figure(t, wrist, w, curl=1.0, slim=1.0):
             k = add(k, d, b, i, r * size)
             a += bend
     # pulgar: su base es la bola grande de la palma
-    k = add(carpus, .84, -.50, .22, .47, (.92, .96, 1.18))
+    k = add(carpus, .84, -.50, .22, .47)
     for d, b, i, r in ((1.42, -1.00, .34, .345), (2.00, -1.32, .46, .290), (2.52, -1.46, .58, .215)):
         k = add(k, d, b, i, r * slim)
-    t.add_volume(carpus, at(1.04, .50, .17), .37 * w, True, 1, (.80, .85, 1.45), None,
-                 "Canto de la mano")
+    add(carpus, 1.04, .50, .17, .36)       # canto de la mano
     return first
 
 
@@ -79,7 +76,8 @@ BIG_TOE_LIFT = (1.05, 1.15, 1.0)
 TOE_LIFT = (1.05, 1.45, 1.0)        # la articulación sube y la yema apoya
 
 
-SMOOTH_TOES = (('ball', (.0050, -.0150, .0125), (.0085, -.0330, .0088)),
+SMOOTH_TOES = (('ball', (.0135, -.0120, .0112), (.0132, -.0290, .0086)),
+               ('ball', (.0050, -.0150, .0125), (.0085, -.0330, .0088)),
                ('outer', (.0205, -.0060, .0112), (.0170, -.0230, .0088)))
 
 
@@ -89,7 +87,6 @@ def foot_figure(t, ankle, s, pitch=0.0, toes=True):
     acaba en una punta lisa."""
     ca, sa = np.cos(pitch), np.sin(pitch)
     side = 1.0 if t.C[ankle][0] >= 0 else -1.0
-    q = np.array([np.cos(pitch / 2), np.sin(pitch / 2), 0, 0])
     axis = FOOT['ball'][0][2]
 
     def turn(p):
@@ -100,9 +97,8 @@ def foot_figure(t, ankle, s, pitch=0.0, toes=True):
     def add(p, key):
         co, ax = FOOT[key]
         r = float(np.cbrt(np.prod(ax)))
-        flat = key in ('ball', 'outer')
-        co = np.array(co) * (side, 1, 1) * s if flat else turn(co)
-        return t.add(p, floor + co, r * s, True, np.array(ax) / r, FRONT if flat else q, 'foot')
+        co = np.array(co) * (side, 1, 1) * s if key in ('ball', 'outer') else turn(co)
+        return t.add(p, floor + co, r * s, True, tag='foot')
     first = len(t)
     instep = add(ankle, 'instep')
     heel = add(instep, 'heel')
@@ -111,11 +107,5 @@ def foot_figure(t, ankle, s, pitch=0.0, toes=True):
     for n, (origin, *rows) in enumerate(TOES if toes else SMOOTH_TOES):
         k = base[origin]
         for (x, y, r), lift in zip(rows, TOE_LIFT if n else BIG_TOE_LIFT):
-            k = t.add(k, floor + np.array([x * side, y, r * lift]) * s, r * s, True,
-                      (1, 1.05, .92) if toes else (1.45, 1.2, .82), FRONT, 'foot')
-    if not toes:
-        return first
-    for co, name in (((.0175, .0710, .0500), "Tobillo externo"),
-                     ((-.0005, .0660, .0535), "Tobillo interno")):
-        t.add_volume(instep, floor + turn(co), .0066 * s, True, 1, (.8, 1, 1.2), q, name)
+            k = t.add(k, floor + np.array([x * side, y, r * lift]) * s, r * s * (1 if toes else 1.1), True, tag='foot')
     return first

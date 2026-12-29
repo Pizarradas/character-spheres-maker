@@ -42,6 +42,8 @@ def split_pieces(tree, ln):
                 same = True         # la junta de esa esfera es con su padre
             elif tree.J[p][0]:
                 same = tree.J[p][0] < 0 or tree.J[p][0] == SLOPE
+        if prev is None and p != i:     # nace de la raíz: el primer tramo que sale de ella
+            prev = next((j for j in range(k) if ln.segs[j][0] == p), None)
         if not same and p != i and tree.J[i][0] == -2 and prev is not None and (
                 ln.chain[prev] != ln.chain[k]):
             same = True             # rama que no quiere junta: dedos con la palma
@@ -110,7 +112,7 @@ def pieces_mesh(tree, resolution=160, blend=0.6, smooth=4, curve=1.0, quick=Fals
         jobs.append(([], [x[2]], x))
     for keep, tips, loose in jobs:
         side = False
-        central = all(tree.is_central(i) or tree.V[i] == 1 for i in tips)
+        central = {int(tree.M[i]) for i in tips} == set(tips)
         if sym and not central:
             i = tips[0]
             j = tree.pair(i)

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Piel adaptativa: de las esferas a una malla de quads que sigue su estructura.
+"""Piel ligera: de las esferas a una malla de quads que sigue su estructura.
 
 1. Jaula. Cada esfera de la que salen varias ramas es una caja; cada rama nace
    de una cara distinta y avanza con anillos de cuatro lados hasta su punta.
@@ -16,7 +16,7 @@ from .rotation import FLIP, qarc, qmat
 
 MAX_SPLIT = 5           # divisiones por lado de una caja
 SOFT, FILLET = .05, .08 # pliegues entre ramas: anchura y relleno, en radios
-WEB = .22, .55          # lo que añade la membrana al máximo
+WEB = .22, .55          # lo que añade el relleno al máximo
 REACH = 1.7             # hasta dónde llega, en radios de la esfera ramificada
 
 
@@ -24,7 +24,7 @@ def adaptive_mesh(tree, density=3, spans=1.0, smooth=1, web=0.0):
     """Vértices, quads y esfera a la que pertenece cada vértice.
     `density`: 1 es la jaula; cada nivel multiplica las caras por cuatro.
     `spans`: cantidad de anillos entre esferas.
-    `web`: membrana en axilas, ingles y dedos, de 0 a 1."""
+    `web`: relleno en axilas, ingles y dedos, de 0 a 1."""
     cage = _Cage(tree, spans)
     V, F, own = np.array(cage.V), np.array(cage.F), np.array(cage.own)
     rank = _rank(tree)
@@ -428,7 +428,7 @@ class _Envelope:
         for v in np.flatnonzero(t.V > 0):
             if t.V[v] == 1:
                 touch[int(t.P[v])].add((int(v), int(v)))
-        self.fork = {}          # esfera ramificada cuya membrana le toca
+        self.fork = {}          # esfera ramificada cuyo relleno le toca
         self.near = {}
         for i in range(len(t)):
             ring = [i] + t.links_from(i) + ([int(t.P[i])] if t.P[i] >= 0 else [])
@@ -472,7 +472,7 @@ class _Envelope:
         return D, N
 
     def _webbed(self, P, i):
-        """Fuerza de la membrana en cada punto: entera junto a la ramificación y nula
+        """Fuerza del relleno en cada punto: entera junto a la ramificación y nula
         más allá, donde las ramas ya van por separado."""
         k = self.fork.get(i, -1)
         if not self.web or k < 0:

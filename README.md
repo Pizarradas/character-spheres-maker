@@ -10,10 +10,9 @@ The add-on is called **Body Spheres** inside Blender.
 
 ## Features
 
-- **Spheres only.** Eleven starting figures: woman, man, minotaur and eight animals, or a single sphere to start from scratch.
-- **Adaptive skin.** Quads that follow the body, with density from 1 to 6. Fingers and legs never merge with each other.
-- **Tools drawn from ZSpheres tutorials:** eye and mouth sockets, membrane at the folds, support spheres for joints and a structure check.
-- **Two-layer bodies**, as an alternative: a base structure with muscle volumes on top.
+- **Spheres only.** Everything the add-on creates is made of round spheres and the links between them: eleven base figures, four jointed mannequins and ten stylized characters with six body shapes. Or start from a single sphere.
+- **Light skin.** Quads that follow the body, with density from 1 to 6. Fingers and legs never merge with each other.
+- **Modeling aids:** eye and mouth sockets, filled folds, support spheres for joints and a structure check.
 - **Joint recognition.** When you rotate, the body bends at the elbow or knee, wherever you pull from.
 - **Six poses** for figures with two arms and two legs, and free rotation for everything else.
 - **Complete hands and feet**, with every finger and toe articulated.
@@ -24,7 +23,9 @@ The add-on is called **Body Spheres** inside Blender.
 
 ![Fox, dog, spider, octopus, elephant, bird, fish and snake: spheres above, skin below](docs/images/animales.png)
 
-![The Musa and Titán jointed mannequins, front and back](docs/images/maniquies.png)
+![The Musa and Titán jointed mannequins: spheres, front and back](docs/images/maniquies.png)
+
+![The ten stylized characters: spheres and skin](docs/images/personajes.png)
 
 ## Installation
 
@@ -65,11 +66,10 @@ The first three layers only use numpy and work without Blender. See [architectur
 | --- | --- |
 | [User guide](docs/guia-de-uso.md) | Creating, posing and converting figures |
 | [Architecture](docs/arquitectura.md) | Understanding the code and its design decisions |
-| [ZSpheres research](docs/investigacion-zspheres.md) | Tutorials studied, sources and good practice |
 | [Extending the catalog](docs/ampliar.md) | Adding bodies, animals, poses or parts |
 | [Development](docs/desarrollo.md) | Testing, packaging and publishing |
 | [Changelog](CHANGELOG.md) | Version history |
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE). Body Spheres is an independent project, not affiliated with or endorsed by any other software vendor. Blender is a trademark of the Blender Foundation.

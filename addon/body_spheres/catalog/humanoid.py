@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Figura humana de partida."""
+"""Figura humana de la que salen las piezas incluidas."""
 import numpy as np
 
 from ..anatomy.labels import FRONT
@@ -77,4 +77,4 @@ def humanoid(fingers=4, height=1.75):
     arch = N(ankle, .072, .000, .0245, .0215, 'foot', (.95, .95, 1.1))
     ball = N(arch, .078, -.055, .0155, .0215, 'foot', (1.25, .70, 1))
     N(ball, .081, -.090, .0105, .0170, 'foot', (1.30, .60, 1))
-    return t
+    return t.rounded(whole=set(t.T))

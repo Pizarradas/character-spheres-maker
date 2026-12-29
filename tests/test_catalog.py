@@ -4,13 +4,12 @@ import pytest
 from body_spheres.anatomy.attach import attach
 from body_spheres.anatomy.labels import LABELS
 from body_spheres.anatomy.poses import pose
-from body_spheres.catalog import animals, characters, mannequins, pieces, structures
+from body_spheres.catalog import characters, figures, mannequins, pieces
 from body_spheres.core import bad_edges, clean_skin, mannequin_mesh
+from body_spheres.core.pieces import pieces_mesh
 
 FIGURES = {
-    **{f"animal-{k}": v[2] for k, v in animals.ANIMALS.items()},
-    **{f"structure-{k}": lambda k=k: structures.structured(k) for k in structures.STRUCTURES},
-    **{f"bare-{k}": lambda k=k: structures.structured(k, False) for k in structures.STRUCTURES},
+    **{f"figure-{k}": lambda k=k: figures.figure(k) for k in figures.FIGURES},
     **{f"mannequin-{k}": lambda k=k: mannequins.mannequin(k) for k in mannequins.FIGURES},
     **{f"character-{k}": lambda k=k: characters.character(k) for k in characters.SPECIES},
 }
@@ -23,8 +22,29 @@ def test_figure_is_valid(name):
     assert (t.P < 0).sum() == 1, "una sola raíz"
     assert set(t.T) <= {*LABELS, ""}, "partes conocidas"
     assert not any(t.V[p] for p in t.P if p >= 0), "un volumen no tiene hijos"
-    if name != "animal-SNAKE":
+    if name != "figure-SNAKE":
         assert t.is_symmetric()
+
+
+@pytest.mark.parametrize("name", FIGURES)
+def test_figure_is_made_of_spheres(name):
+    """Ni formas achatadas ni volúmenes que suman: solo esferas, huecos y bolas sueltas."""
+    t = FIGURES[name]()
+    assert np.allclose(t.S, 1)
+    assert set(t.V.tolist()) <= {0, -1, 2}
+
+
+@pytest.mark.parametrize("name", pieces.builtin())
+def test_piece_is_made_of_spheres(name):
+    part = pieces.builtin()[name][1]
+    assert np.allclose(part["S"], 1)
+    assert set(part.get("V", [0])) <= {0, -1}
+
+
+@pytest.mark.parametrize("kind", characters.SPECIES)
+def test_character_pieces_close(kind):
+    _, faces, _ = pieces_mesh(characters.character(kind), 110, .6, 4)
+    assert bad_edges(faces) == 0
 
 
 @pytest.mark.parametrize("name", FIGURES)
@@ -60,14 +80,13 @@ def test_sloped_hip_follows_the_leg(kind):
 @pytest.mark.parametrize("quick", [False, True])
 def test_mannequin_pieces_may_cross_the_middle(quick):
     """Una mano que pasa al otro lado del cuerpo no se queda cortada en x = 0."""
-    t = animals.ANIMALS["SPIDER"][2]()
+    t = figures.figure("SPIDER")
     attach(t, t.T.index("horn"), pieces.builtin()["mitten"][1], True)
     assert t.is_symmetric()
     V, F, _ = mannequin_mesh(t, 60, .6, 4, quick=quick)
     assert F.min() >= 0 and bad_edges(F) == 0 and np.isfinite(V).all()
 
 
-@pytest.mark.parametrize("table", [structures.STRUCTURES, mannequins.FIGURES])
-def test_figures_describe_themselves(table):
-    for spec in table.values():
+def test_mannequins_describe_themselves():
+    for spec in mannequins.FIGURES.values():
         assert spec["name"] and spec["about"]

@@ -36,17 +36,12 @@ class Child(Side):
 def new_buttons(lay):
     col = lay.column(align=True)
     col.scale_y = 1.4
-    col.operator_menu_enum("body_spheres.zsphere", "kind", icon='META_BALL')
+    col.operator_menu_enum("body_spheres.figure", "kind", icon='META_BALL')
     col.operator("body_spheres.new", icon='SPHERE')
-    col = lay.column(align=True)
-    col.label(text="Con formas y volúmenes")
+    col.operator_menu_enum("body_spheres.hero", "kind", icon='USER')
     row = col.row(align=True)
     row.operator_menu_enum("body_spheres.character", "species", icon='MONKEY')
     row.operator("body_spheres.surprise", text="", icon='FILE_REFRESH')
-    col.operator_menu_enum("body_spheres.structure", "kind", icon='ARMATURE_DATA')
-    col.operator_menu_enum("body_spheres.hero", "kind", icon='USER')
-    col.operator("body_spheres.humanoid", icon='OUTLINER_OB_ARMATURE')
-    col.operator_menu_enum("body_spheres.animal", "kind", icon='OUTLINER_DATA_ARMATURE')
     for f, name, kind, _ in library():
         if kind == 'figure':
             row = lay.row(align=True)
@@ -83,11 +78,7 @@ class BS_PT_panel(Side, bpy.types.Panel):
 
         if s.show_skin:
             row = lay.row(align=True)
-            if s.pure:
-                row.prop_enum(s, "join", 'ADAPTIVE')
-                row.prop_enum(s, "join", 'FUSED', text="Unificada")
-            else:
-                row.prop(s, "join", text="")
+            row.prop(s, "join", text="")
             row.prop(s, "show_groups", text="", icon='COLOR', toggle=1)
 
             if s.join == 'ADAPTIVE':
@@ -377,13 +368,12 @@ class BS_PT_more(Child, bpy.types.Panel):
 
 def menu(self, context):
     self.layout.separator()
+    self.layout.operator_menu_enum("body_spheres.figure", "kind", icon='META_BALL',
+                                   text="Body Spheres: figura de esferas")
     self.layout.operator_menu_enum("body_spheres.character", "species", icon='MONKEY',
                                    text="Body Spheres: personaje estilizado")
-    self.layout.operator("body_spheres.humanoid", icon='OUTLINER_OB_ARMATURE',
-                         text="Body Spheres: figura humana")
-    self.layout.operator_menu_enum("body_spheres.animal", "kind",
-                                   icon='OUTLINER_DATA_ARMATURE',
-                                   text="Body Spheres: animal")
+    self.layout.operator_menu_enum("body_spheres.hero", "kind", icon='USER',
+                                   text="Body Spheres: maniquí")
     self.layout.operator("body_spheres.new", icon='SPHERE',
                          text="Body Spheres: esfera suelta")
 

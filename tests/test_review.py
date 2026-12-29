@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 from body_spheres.anatomy import poses
-from body_spheres.catalog import zspheres
+from body_spheres.catalog import figures
 from body_spheres.core import Tree
 from body_spheres.core.review import ADVICE, review
 
@@ -62,14 +62,14 @@ def test_straight_chain_is_fine():
     assert not review(chain((0, 0, 0), (0, 0, 1), (0, 0, 2)))
 
 
-@pytest.mark.parametrize("kind", zspheres.FIGURES)
+@pytest.mark.parametrize("kind", figures.FIGURES)
 def test_included_figures_are_clean(kind):
-    assert not review(zspheres.figure(kind))
+    assert not review(figures.figure(kind))
 
 
 @pytest.mark.parametrize("name", poses.POSES)
 def test_poses_are_clean(name):
-    t = zspheres.figure("MAN")
+    t = figures.figure("MAN")
     poses.pose(t, name)
     assert not review(t)
 

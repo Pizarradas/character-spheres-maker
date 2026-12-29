@@ -21,7 +21,7 @@ Cada capa solo conoce a las que tiene a su derecha. `tests/test_architecture.py`
 | `tree` | `Tree`: datos y edición (añadir, mover, girar, igualar lados) |
 | `links` | Agrupa tramos en cadenas continuas: tronco, brazo, dedo |
 | `spheres` | Vista de esferas, con enlaces o con tramos |
-| `adaptive` | Piel adaptativa: del árbol a una malla de quads |
+| `adaptive` | Piel ligera: del árbol a una malla de quads |
 | `review` | Avisos sobre la estructura |
 | `field` | Distancia de cada punto a la figura |
 | `surface` | Del campo a una malla cerrada de quads |
@@ -42,7 +42,7 @@ Cada capa solo conoce a las que tiene a su derecha. `tests/test_architecture.py`
 
 ### `catalog`: lo que se ofrece
 
-Casi todo son tablas de medidas: `zspheres`, `zanimals`, `structures`, `mannequins`, `characters`, `animals`, `humanoid`, `extremities` y `pieces`. Es la capa que más debe crecer. Ver [ampliar el catálogo](ampliar.md).
+Casi todo son tablas de medidas: `figures`, `animals`, `mannequins`, `characters`, `humanoid`, `extremities` y `pieces`. Es la capa que más debe crecer. Ver [ampliar el catálogo](ampliar.md).
 
 ### `blender`: integración
 
@@ -56,15 +56,15 @@ Casi todo son tablas de medidas: `zspheres`, `zanimals`, `structures`, `mannequi
 | `panels`, `guides`, `materials` | Lo que se ve |
 | `library`, `own_head` | Biblioteca del usuario y cabeza propia |
 
-## Piel adaptativa
+## Piel ligera
 
-Es la malla de las figuras de solo esferas. El planteamiento sigue el comportamiento documentado del *Adaptive Skin* de ZBrush y el algoritmo publicado B-Mesh (Ji, Liu y Wang, 2010). El código es propio.
+Es la malla de quads que sigue la estructura. El planteamiento parte del algoritmo académico B-Mesh (Ji, Liu y Wang, 2010). El código es propio.
 
 1. **Caja.** La raíz, las ramificaciones y los dobleces cerrados son cajas divididas en celdas. Cada rama recibe la celda que mejor apunta a ella; se elige la caja más sencilla en la que caben todas.
 2. **Barrido.** De cada celda sale un tubo de anillos de cuatro lados. No pone anillos hasta la distancia a la que deja de cruzarse con las ramas vecinas.
 3. **Densidad.** Cada nivel aplica Catmull-Clark y vuelve a apoyar los vértices en las esferas, abriendo las caras que queden plegadas.
 
-**Cuencas.** Son volúmenes que hunden. Ocupan una celda de la caja, como una rama, pero la cara se mete hacia dentro: borde, pared y fondo. **Membrana.** Ensancha y rellena el pliegue junto a la ramificación y se apaga a 1,7 radios de ella, para no unir dedos ni piernas. No cambia el número de caras.
+**Cuencas.** Son volúmenes que hunden. Ocupan una celda de la caja, como una rama, pero la cara se mete hacia dentro: borde, pared y fondo. **Relleno.** Ensancha y rellena el pliegue junto a la ramificación y se apaga a 1,7 radios de ella, para no unir dedos ni piernas. No cambia el número de caras.
 
 | | B-Mesh | Aquí |
 | --- | --- | --- |
@@ -82,12 +82,15 @@ Es la malla de las figuras de solo esferas. El planteamiento sigue el comportami
 ## Estructura y volumen
 
 - Una **esfera** forma tramo y puede ser articulación.
-- Un **volumen** cuelga de una esfera, no tiene hijos y sigue sus movimientos. Suma o excava.
+- Un **volumen** cuelga de una esfera, no tiene hijos y sigue sus movimientos. En las figuras nuevas solo excava (cuencas y muescas) o es una bola suelta (ojos, dientes). Los que suman quedan para figuras de versiones anteriores.
+- Una **esfera unida** ensancha a su padre sin cortar la cadena: es la forma de hacer un torso ancho con esferas redondas.
 
 `skeleton.joints` deduce las articulaciones en figuras con dos brazos y dos piernas. Codo y rodilla son el punto más fino del centro de la extremidad. En el resto de figuras articulan todas las esferas que tienen continuación. `skeleton.handle` traduce «tiro de aquí» en «gira desde esta articulación».
 
 ## Decisiones
 
+- **Todo se crea con esferas redondas.** Es lo que hace que cualquier figura se edite igual. Las formas achatadas solo se conservan para abrir archivos antiguos.
+- **Nombres propios.** Ni el código ni los textos usan nombres de otros programas; `tests/test_naming.py` lo comprueba.
 - **El identificador interno sigue siendo `body_spheres`.** Los archivos `.blend` guardan los datos con ese nombre. Cambiarlo dejaría sin edición las figuras ya creadas.
 - **Las propiedades guardadas no se renombran ni se reordenan.** Se pueden añadir, siempre con un valor por defecto.
 - **La vista de esferas es para trabajar y la piel, para comprobar.** Calcular la piel es lo más lento del sistema.
@@ -95,9 +98,8 @@ Es la malla de las figuras de solo esferas. El planteamiento sigue el comportami
 
 ## Límites conocidos
 
-- En la piel adaptativa, varias ramas muy juntas dejan algunas caras apretadas en la unión.
-- No hay equivalente a las esferas imán de ZBrush.
-- Las cuencas solo existen en la piel adaptativa de las figuras de solo esferas, y cada una necesita sitio en su esfera.
+- En la piel ligera, varias ramas muy juntas dejan algunas caras apretadas en la unión.
+- Las cuencas solo existen en las figuras de solo esferas, y en la piel ligera cada una necesita sitio en su esfera.
 - `review` usa umbrales ajustados con las figuras incluidas: puede callar problemas leves.
 - Las poses predefinidas no cubren cuadrúpedos.
 - No se pueden marcar articulaciones a mano.

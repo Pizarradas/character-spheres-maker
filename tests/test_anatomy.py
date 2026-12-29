@@ -1,11 +1,12 @@
 import numpy as np
 import pytest
 from body_spheres.anatomy import attach, poses, proportions, skeleton
-from body_spheres.catalog import humanoid, mannequins, pieces, structures
+from body_spheres.anatomy.volumes import add_muscles
+from body_spheres.catalog import figures, humanoid, mannequins, pieces
 
 BODIES = {
     "humanoid": humanoid.humanoid,
-    **{k: lambda k=k: structures.structured(k) for k in structures.STRUCTURES},
+    **{k: lambda k=k: figures.figure(k) for k in ("WOMAN", "MAN")},
     **{k: lambda k=k: mannequins.mannequin(k) for k in mannequins.FIGURES},
 }
 
@@ -32,7 +33,8 @@ def test_limb_bends_at_the_joint(body, tag):
 
 
 def test_volumes_follow_the_structure():
-    t = structures.structured("MAN")
+    t = figures.figure("MAN")
+    add_muscles(t)
     volumes = np.flatnonzero(t.V)
     hosts = t.P[volumes]
     before = np.linalg.norm(t.C[volumes] - t.C[hosts], axis=1)

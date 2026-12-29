@@ -13,7 +13,7 @@ from .materials import JOINT_MAT, ensure_materials, group_colors
 # Resolución de la piel mientras se arrastra: se adapta para ir fluido
 DRAG_MIN, DRAG_MAX, DRAG_TIME = 40, 90, 0.12
 
-# Hasta esta densidad la malla adaptativa se ve con sus caras planas
+# Hasta esta densidad la malla ligera se ve con sus caras planas
 FACETED = 2
 
 

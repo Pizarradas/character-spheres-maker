@@ -10,10 +10,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 import _scene as scene  # noqa: E402
-from body_spheres.catalog.animals import ANIMALS  # noqa: E402
-from body_spheres.catalog.mannequins import FIGURES  # noqa: E402
-from body_spheres.catalog.structures import STRUCTURES  # noqa: E402
-from body_spheres.catalog.zspheres import FIGURES as SPHERES  # noqa: E402
+from body_spheres.catalog.characters import SPECIES  # noqa: E402
+from body_spheres.catalog.figures import FIGURES  # noqa: E402
+from body_spheres.catalog.mannequins import FIGURES as MANNEQUINS  # noqa: E402
 
 OUT = scene.ROOT / "outputs" / "scenes"
 
@@ -34,10 +33,10 @@ def save(name):
 def spheres():
     """Cada figura de esferas en tres pasos: esferas, malla ligera y piel."""
     scene.reset()
-    for c, (kind, (name, _)) in enumerate(SPHERES.items()):
+    for c, (kind, (name, _)) in enumerate(FIGURES.items()):
         for r, (label, skin, density) in enumerate((("1 esferas", False, 2), ("2 malla", True, 2),
                                                     ("3 piel", True, 3))):
-            ob = scene.add("zsphere", (0, 0, 0), 0, skin, f"{name} {label}", kind=kind,
+            ob = scene.add("figure", (0, 0, 0), 0, skin, f"{name} {label}", kind=kind,
                            height=1.75 if kind in ('WOMAN', 'MAN') else 1.3)
             ob.body_spheres.density = density
             size = max(ob.dimensions.x, 1)
@@ -45,32 +44,21 @@ def spheres():
     save("figuras_de_esferas.blend")
 
 
-def structures():
-    scene.reset()
-    for r, (kind, spec) in enumerate(STRUCTURES.items()):
-        for c, (label, volumes, skin) in enumerate((("1 estructura", False, False),
-                                                    ("2 volúmenes", True, False), ("3 piel", True, True))):
-            scene.add("structure", (c * 1.05 - 1.05, r * 1.4, 0), 0, skin, f"{spec['name']} {label}",
-                      kind=kind, volumes=volumes)
-    save("cuerpos_estructurados.blend")
-
-
 def mannequins():
     scene.reset()
-    for c, kind in enumerate(FIGURES):
+    for c, kind in enumerate(MANNEQUINS):
         scene.add("hero", (c * 1.2, 0, 0), 0, True, kind=kind)
     save("maniquies.blend")
 
 
-def animals():
+def characters():
     scene.reset()
-    for c, kind in enumerate(ANIMALS):
-        scene.add("animal", (c * 2, 0, 0), kind=kind)
-    save("animales.blend")
+    for c, kind in enumerate(SPECIES):
+        scene.add("character", (c * 2, 0, 0), skin=True, species=kind)
+    save("personajes.blend")
 
 
 if __name__ == "__main__":
     spheres()
-    structures()
+    characters()
     mannequins()
-    animals()

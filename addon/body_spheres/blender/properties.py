@@ -175,7 +175,7 @@ class BSObject(bpy.types.PropertyGroup):
         name="Anillos", default=1, min=.25, max=4, step=5, update=_refresh,
         description="Cantidad de anillos de caras entre una esfera y la siguiente")
     web: FloatProperty(
-        name="Membrana", default=0, min=0, max=1, step=5, update=_refresh,
+        name="Relleno", default=0, min=0, max=1, step=5, update=_refresh,
         description="Rellena el pliegue donde se separan las ramas: axilas, ingles y dedos")
     blend: FloatProperty(
         name="Fusión", default=0.6, min=0, max=1.5, update=_refresh,
@@ -219,8 +219,8 @@ class BSObject(bpy.types.PropertyGroup):
             ('PIECES', "Por piezas", "Masas separadas que se solapan, como un maniquí. "
                                      "Ideal para personajes estilizados"),
             ('CUT', "Maniquí", "Silueta continua cortada por juntas finas"),
-            ('ADAPTIVE', "Adaptativa", "Malla ligera de quads que sigue las esferas. "
-                                       "Dedos y piernas nunca se funden entre sí")])
+            ('ADAPTIVE', "Ligera", "Malla ligera de quads que sigue las esferas. "
+                                   "Dedos y piernas nunca se funden entre sí")])
     gap: FloatProperty(
         name="Junta", default=.75, min=.2, max=4, update=_refresh,
         description="Ancho y bisel de las juntas del maniquí")

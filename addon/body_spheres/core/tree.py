@@ -239,6 +239,36 @@ class Tree:
             t._remove(loose.tolist())
         return t
 
+    def rounded(self, whole=()):
+        """Copia hecha solo con esferas que conserva la silueta: donde había una forma
+        alargada quedan tres esferas en fila, y un volumen que suma pasa a ser esfera
+        hija. Las partes de `whole` se redondean sin partirlas."""
+        t = self.copy()
+        axes, m = self.R[:, None] * self.S, qmat(self.Q)
+        t.R, t.S[:], t.Q[:] = np.cbrt(axes.prod(1)), 1, (1, 0, 0, 0)
+        for i in np.flatnonzero(t.V == 1):
+            t.V[i], t.J[i], t.N[i] = 0, (-2, 0), ''
+        for i in range(len(self)):
+            j = self.pair(i)
+            if self.V[i] not in (0, 1) or self.T[i] in whole or 0 <= j < i:
+                continue
+            c, b, a = np.sort(axes[i])
+            r = float(np.sqrt(b * c))
+            if a - r < .25 * r:
+                continue
+            k = int(np.argmax(axes[i]))
+            step = m[i][:, k] * (a - r)
+            t.R[[i, j] if j >= 0 else i] = r
+            central = self.is_central(i)
+            if central and k == 0:
+                t._append_mirror(t._append(t.C[i] + step, r, i, tag=t.T[i], cut=(-2, 0)), i)
+                continue
+            for d in (step, -step):
+                n = t._append(t.C[i] + d, r, i, len(t) if central else -1, tag=t.T[i], cut=(-2, 0))
+                if j >= 0:
+                    t._append_mirror(n, j)
+        return t
+
     def _mirror_edit(self, edited):
         done = set(edited)
         for k in edited:
