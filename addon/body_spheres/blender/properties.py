@@ -92,7 +92,7 @@ def _volume_update(self, context):
 
 def _g_seam(self):
     n = _sel(self)
-    return (0, 0.0) if n is None else ({1: 1, -1: 2, -2: 3}.get(round(n.seam[0]), 0), n.seam[1])
+    return (0, 0.0) if n is None else ({1: 1, 2: 1, 3: 1, -1: 2, -2: 3}.get(round(n.seam[0]), 0), n.seam[1])
 
 
 def _s_seam(self, k, v):

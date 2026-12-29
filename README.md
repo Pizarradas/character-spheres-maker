@@ -4,13 +4,13 @@ Create characters, animals and creatures in Blender from spheres. You place **sp
 
 *The add-on interface and the linked docs are currently in Spanish. Button names below are shown as they appear in Blender, with their English meaning in parentheses.*
 
-![Woman, man and minotaur: spheres, light mesh and skin](docs/images/esferas.png)
+![Woman, man and minotaur, front and back: spheres, light mesh and skin](docs/images/esferas.png)
 
 The add-on is called **Body Spheres** inside Blender.
 
 ## Features
 
-- **Spheres only.** Seven starting figures, or a single sphere to start from scratch.
+- **Spheres only.** Eleven starting figures: woman, man, minotaur and eight animals, or a single sphere to start from scratch.
 - **Adaptive skin.** Quads that follow the body, with density from 1 to 6. Fingers and legs never merge with each other.
 - **Tools drawn from ZSpheres tutorials:** eye and mouth sockets, membrane at the folds, support spheres for joints and a structure check.
 - **Two-layer bodies**, as an alternative: a base structure with muscle volumes on top.
@@ -20,9 +20,11 @@ The add-on is called **Body Spheres** inside Blender.
 - **Other finishes:** blended skin, separate masses or a jointed mannequin.
 - **Quad mesh output**, with an optional skeleton or editable subdivision levels.
 
-![The six poses on both mannequins](docs/images/poses.png)
+![The six poses on the woman, the man and the minotaur](docs/images/poses.png)
 
-![Included animals and creatures](docs/images/animales.png)
+![Fox, dog, spider, octopus, elephant, bird, fish and snake: spheres above, skin below](docs/images/animales.png)
+
+![The Musa and Titán jointed mannequins, front and back](docs/images/maniquies.png)
 
 ## Installation
 

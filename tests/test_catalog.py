@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 from body_spheres.anatomy.attach import attach
 from body_spheres.anatomy.labels import LABELS
+from body_spheres.anatomy.poses import pose
 from body_spheres.catalog import animals, characters, mannequins, pieces, structures
 from body_spheres.core import bad_edges, clean_skin, mannequin_mesh
 
@@ -37,6 +38,23 @@ def test_mannequin_pieces_close(kind):
     _, faces, groups = mannequin_mesh(mannequins.mannequin(kind), 120, .6, 3)
     assert bad_edges(faces) == 0
     assert len(np.unique(groups)) > 10
+
+
+@pytest.mark.parametrize("kind", ["MUSE", "TITAN"])
+def test_sloped_hip_follows_the_leg(kind):
+    """La ingle inclinada deja la pierna en su pieza, también con el muslo levantado."""
+    for name in (None, "RUN"):
+        t = mannequins.mannequin(kind)
+        if name:
+            pose(t, name)
+        V, F, G = mannequin_mesh(t, 120, .6, 3)
+        assert bad_edges(F) == 0
+        knees = [i for i in range(len(t)) if t.T[i] == "leg" and t.J[i][0] == 1
+                 and t.T[int(t.P[i])] == "leg" and any(t.T[j] == "leg" for j in t.links_from(i))]
+        root = V[F[G == G[np.linalg.norm(V[F[:, 0]] - t.C[0], axis=1).argmin()]]].reshape(-1, 3)
+        assert len(knees) == 2
+        for k in knees:     # la pelvis no se queda con trozos de muslo
+            assert np.linalg.norm(root - t.C[k], axis=1).min() > .09
 
 
 @pytest.mark.parametrize("quick", [False, True])

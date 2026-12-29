@@ -79,9 +79,14 @@ BIG_TOE_LIFT = (1.05, 1.15, 1.0)
 TOE_LIFT = (1.05, 1.45, 1.0)        # la articulación sube y la yema apoya
 
 
-def foot_figure(t, ankle, s, pitch=0.0):
+SMOOTH_TOES = (('ball', (.0050, -.0150, .0125), (.0085, -.0330, .0088)),
+               ('outer', (.0205, -.0060, .0112), (.0170, -.0230, .0088)))
+
+
+def foot_figure(t, ankle, s, pitch=0.0, toes=True):
     """Pie en cuña: talón, empeine, lado del dedo gordo, borde exterior y cinco
-    dedos doblados. `pitch` lo pone de puntillas sin girar los dedos."""
+    dedos doblados. `pitch` lo pone de puntillas sin girar los dedos. Sin `toes`,
+    acaba en una punta lisa."""
     ca, sa = np.cos(pitch), np.sin(pitch)
     side = 1.0 if t.C[ankle][0] >= 0 else -1.0
     q = np.array([np.cos(pitch / 2), np.sin(pitch / 2), 0, 0])
@@ -103,11 +108,13 @@ def foot_figure(t, ankle, s, pitch=0.0):
     heel = add(instep, 'heel')
     base = {'ball': add(add(instep, 'inner'), 'ball')}
     base['outer'] = add(add(heel, 'edge'), 'outer')
-    for n, (origin, *rows) in enumerate(TOES):
+    for n, (origin, *rows) in enumerate(TOES if toes else SMOOTH_TOES):
         k = base[origin]
         for (x, y, r), lift in zip(rows, TOE_LIFT if n else BIG_TOE_LIFT):
             k = t.add(k, floor + np.array([x * side, y, r * lift]) * s, r * s, True,
-                      (1, 1.05, .92), FRONT, 'foot')
+                      (1, 1.05, .92) if toes else (1.45, 1.2, .82), FRONT, 'foot')
+    if not toes:
+        return first
     for co, name in (((.0175, .0710, .0500), "Tobillo externo"),
                      ((-.0005, .0660, .0535), "Tobillo interno")):
         t.add_volume(instep, floor + turn(co), .0066 * s, True, 1, (.8, 1, 1.2), q, name)

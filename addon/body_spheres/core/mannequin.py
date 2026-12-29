@@ -4,7 +4,7 @@ import numpy as np
 
 from .field import distance_field, prepare
 from .links import Links
-from .pieces import split_pieces
+from .pieces import FRONT_ARC, SLOPE, split_pieces
 from .rotation import FLIP
 from .surface import extract_surface, solve_surface
 from .tree import Tree
@@ -130,8 +130,28 @@ def _mannequin(tree, resolution, blend, smooth, curve, quick, gap, tall=None, en
         t = ua + ub
         t = t / max(np.linalg.norm(t), 1e-9)
         size = float(np.linalg.norm(E[m], axis=1).max())
-        planes[ga, gb] = (tree.C[m], t, float(tree.J[m][1]) / size, 1)
-        planes[gb, ga] = (tree.C[m], t, float(tree.J[m][1]) / size, -1)
+        arc, deep = float(tree.J[m][1]) / size, 0.0
+        if tree.J[m][0] == FRONT_ARC:
+            deep = float(np.linalg.norm(E[m][1]))
+        planes[ga, gb] = (tree.C[m], t, arc, 1, deep)
+        planes[gb, ga] = (tree.C[m], t, arc, -1, deep)
+    # Ingle: un plano que sube desde la entrepierna con la inclinación pedida
+    for k, (p, i) in enumerate(ln.segs):
+        if tree.J[i][0] != SLOPE or p == i or tree.V[i]:
+            continue
+        ga = next((piece[j] for j, x in enumerate(ln.segs) if p in x and j != k
+                   and tree.J[x[1]][0] != SLOPE and not tree.V[x[1]]), piece[k])
+        a, side = float(tree.J[i][1]), np.sign(tree.C[i][0]) or 1
+        t = np.array([side * np.sin(a), 0, -np.cos(a)])
+        # si la pierna se levanta, la junta gira con ella a medias
+        leg = next((j for j in tree.links_from(i) if tree.J[j][0] != SLOPE), None)
+        if leg is not None:
+            u = tree.C[leg] - tree.C[i]
+            t = t + .7 * (u / max(np.linalg.norm(u), 1e-9) + (0, 0, 1))
+            t = t / max(np.linalg.norm(t), 1e-9)
+        if ga != piece[k]:
+            planes[ga, piece[k]] = (tree.C[i], t, 0.0, 1, 0.0)
+            planes[piece[k], ga] = (tree.C[i], t, 0.0, -1, 0.0)
     # Dueño de cada tramo. Al medir de quién es cada punto, una extremidad
     # empieza en su primera esfera y no dentro del cuerpo.
     first = {}
@@ -178,11 +198,16 @@ def _mannequin(tree, resolution, blend, smooth, curve, quick, gap, tall=None, en
                 if not both.any():
                     continue
                 if (q, o) in planes:
-                    c, t, arch, sg = planes[q, o]
+                    c, t, arch, sg, deep = planes[q, o]
                     v = P[both] - c.astype(np.float32)
                     sep = v @ t.astype(np.float32)
                     if arch:
-                        sep = sep + np.float32(arch) * v[:, 0] ** 2
+                        bow = np.float32(arch) * v[:, 0] ** 2
+                        if deep:    # por detrás se curva un poco al revés
+                            bow = bow * np.clip(.4 - v[:, 1] / np.float32(deep), -.3, 1)
+                        # sin esto la ranura se estrecha y se dentea donde sube el arco
+                        steep = 1 + (2 * np.float32(arch) * v[:, 0]) ** 2
+                        sep = (sep + bow) / np.sqrt(steep)
                     sep = sep * np.float32(sg)
                 else:
                     sep = (each[q][both] - each[o][both]) * .5

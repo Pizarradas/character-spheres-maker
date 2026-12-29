@@ -16,8 +16,8 @@ def volume(V, F):
 def test_only_spheres(kind):
     t = zspheres.figure(kind)
     assert (t.S == 1).all() and (t.V <= 0).all()       # las cuencas también son esferas
-    assert (t.V == -1).sum() == (3 if kind in zspheres.BODIES else 0)
-    assert t.is_symmetric()
+    assert (t.V == -1).any()
+    assert t.is_symmetric() == (kind != "SNAKE")
 
 
 @pytest.mark.parametrize("density", [1, 2, 3])
@@ -120,9 +120,10 @@ def test_socket_sinks_the_mesh(density):
 @pytest.mark.parametrize("kind", zspheres.FIGURES)
 def test_face_sockets_stay_closed(kind):
     t = zspheres.figure(kind)
+    own = int((t.V == -1).sum())
     made = volumes.add_sockets(t)
-    assert made == (0 if kind == "SPIDER" else 3)
-    assert volumes.add_sockets(t) == made and int((t.V == -1).sum()) == made
+    assert made == (0 if kind in ("SPIDER", "SNAKE") else 3)       # sin cabeza central conservan las suyas
+    assert volumes.add_sockets(t) == made and int((t.V == -1).sum()) == (made or own)
     V, F, _ = adaptive_mesh(t, 3)
     assert bad_edges(F) == 0 and np.isfinite(V).all()
-    assert max(np.linalg.norm(V - p, axis=1).min() for p in V * (-1, 1, 1)) < 1e-6
+    assert not t.is_symmetric() or max(np.linalg.norm(V - p, axis=1).min() for p in V * (-1, 1, 1)) < 1e-6

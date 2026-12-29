@@ -42,7 +42,7 @@ Cada capa solo conoce a las que tiene a su derecha. `tests/test_architecture.py`
 
 ### `catalog`: lo que se ofrece
 
-Casi todo son tablas de medidas: `zspheres`, `structures`, `mannequins`, `characters`, `animals`, `humanoid`, `extremities` y `pieces`. Es la capa que más debe crecer. Ver [ampliar el catálogo](ampliar.md).
+Casi todo son tablas de medidas: `zspheres`, `zanimals`, `structures`, `mannequins`, `characters`, `animals`, `humanoid`, `extremities` y `pieces`. Es la capa que más debe crecer. Ver [ampliar el catálogo](ampliar.md).
 
 ### `blender`: integración
 

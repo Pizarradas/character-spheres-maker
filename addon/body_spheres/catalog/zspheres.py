@@ -8,9 +8,8 @@ import numpy as np
 
 from ..anatomy import volumes
 from ..anatomy.labels import FRONT
-from ..core.review import review
 from ..core.tree import Tree
-from . import animals
+from . import zanimals
 
 
 def _hand(scale, wrist, aim):
@@ -133,34 +132,32 @@ BODIES = {
 }
 
 
-def _grow(branches):
+def _grow(branches, sym=True):
     t, made = Tree(), {}
     for name, (origin, tag, rows) in branches.items():
         p = made[origin[0]][origin[1]] if origin else None
         made[name] = []
         for x, y, z, r in rows:
             q = FRONT if tag == 'foot' else None
-            p = t._append((x, y, z), r, -1, 0, tag=tag) if p is None else t.add(p, (x, y, z), r, True, q=q, tag=tag)
+            p = t._append((x, y, z), r, -1, 0 if sym else -1, tag=tag) if p is None else \
+                t.add(p, (x, y, z), r, sym, q=q, tag=tag)
             made[name].append(p)
-    return t
+    return t, made
 
 
-CREATURES = {
-    'FOX': ("Zorro", "Cuadrúpedo ágil con cola gruesa"),
-    'DOG': ("Perro", "Base para gatos, caballos o lobos"),
-    'SPIDER': ("Araña", "Ocho patas desde una sola esfera"),
-    'OCTOPUS': ("Pulpo", "Tentáculos como cadenas largas"),
-}
-
-FIGURES = {**{k: v[:2] for k, v in BODIES.items()}, **CREATURES}
+FIGURES = {k: v[:2] for k, v in {**BODIES, **zanimals.ANIMALS}.items()}
 
 
 def figure(kind='WOMAN'):
-    t = _grow(BODIES[kind][2]) if kind in BODIES else animals.ANIMALS[kind][2]().only_spheres()
-    for i, key in review(t):        # rodillas muy cerradas de las criaturas
-        if key == 'SHARP':
-            t.support(i, True)
     if kind in BODIES:
+        t, _ = _grow(BODIES[kind][2])
         volumes.add_sockets(t)
+    else:
+        sym = kind != 'SNAKE'
+        t, made = _grow(zanimals.ANIMALS[kind][2], sym)
+        for branch, k, d, r, name in zanimals.ANIMALS[kind][3]:
+            i = made[branch][k]
+            d, r = np.array(d) / np.linalg.norm(d), r * t.R[i]
+            t.add_volume(i, t.C[i] + d * (t.R[i] - .35 * r), r, sym, -1, name=name)
     t.C[:, 2] -= t.bounds()[0][2]
     return t

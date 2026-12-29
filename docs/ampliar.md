@@ -13,7 +13,9 @@ Añade una entrada a `BODIES` en `catalog/zspheres.py`. Cada rama es `(origen, p
 # nace de la tercera esfera del torso
 ```
 
-`_body` completa las manos y los pies. Para una criatura, escribe antes su función en `catalog/animals.py` y añade su clave a `CREATURES`.
+`_body` completa las manos y los pies.
+
+Los animales van en `catalog/zanimals.py`, con el mismo formato y una lista de cuencas: `(rama, número de esfera, dirección, tamaño, nombre)`. Comprueba cada figura con **Revisar figura**: las pruebas exigen que no dé avisos.
 
 ## Un cuerpo estructurado
 
@@ -41,7 +43,17 @@ Después añade sus músculos a `MASSES`, con la misma clave:
 
 La posición va de 0 a 1 a lo largo de la extremidad. Codo y rodilla quedan en 0,52 y 0,58, y se ajustan a cada cuerpo. Con signo -1, el volumen excava.
 
-## Un animal o una criatura
+## Un maniquí
+
+Añade una entrada a `FIGURES` en `catalog/mannequins.py`. Cada parte es una lista de secciones: posición, semiejes y, si ahí va una junta, su tipo y su arco.
+
+- `CUT`: junta recta o en arco.
+- `FRONT_ARC`: el arco solo se marca por delante, como en el pecho.
+- `SLOPE`: solo en la cadera. La ingle sube con esa inclinación, en radianes.
+
+`foot` admite un tercer valor: `False` deja el pie liso, sin dedos.
+
+## Un animal con formas achatadas
 
 Escribe una función en `catalog/animals.py` y regístrala en `ANIMALS`.
 

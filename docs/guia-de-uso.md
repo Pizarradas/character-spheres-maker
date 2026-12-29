@@ -6,13 +6,13 @@ Todo está en la vista 3D: pulsa **N** y abre la pestaña **Body Spheres**.
 
 | Botón | Qué da |
 | --- | --- |
-| Figura de esferas | Mujer, hombre, minotauro, zorro, perro, araña o pulpo. Solo esferas y enlaces |
+| Figura de esferas | Mujer, hombre, minotauro, zorro, perro, araña, pulpo, elefante, pájaro, pez o serpiente. Solo esferas y enlaces |
 | Esfera suelta | Empezar de cero, también solo con esferas |
 | Cuerpo estructurado | Mujer u hombre en dos capas. Con formas y músculos |
-| Maniquí | Heroína o héroe con juntas, de perfiles marcados |
+| Maniquí | Heroína, Héroe, Musa o Titán: figuras con juntas y perfiles marcados. Musa y Titán llevan la ingle alta, el hombro en casquete y el pie liso |
 | Personaje estilizado | Una especie combinada con una forma de cuerpo |
 | Figura humana | Proporciones ajustables y siete tipos de cuerpo |
-| Animal | Cuadrúpedos, aves, peces y criaturas |
+| Animal | Cuadrúpedos, aves, peces y criaturas, con formas achatadas |
 
 ## Las dos vistas
 
@@ -47,7 +47,7 @@ En **Piel** eliges el acabado:
 | Adaptativa | Quads que siguen la estructura. **Densidad** 1 es la caja mínima, 2 la malla facetada y 4 una superficie suave. **Anillos** añade cortes entre esferas. **Membrana** rellena axilas, ingles y la base de los dedos |
 | Unificada | Una superficie uniforme que funde lo que se toca |
 
-**Cuencas.** Una cuenca hunde la malla y crea bucles a su alrededor: sirve para ojos, boca u orificios. **Piezas > Cuencas de ojos y boca** las coloca todas; con **V** abres una donde quieras. Mujer, Hombre y Minotauro ya las traen; para quitar una, bórrala con Alt + clic en la vista Esferas. Solo se ven en el acabado Adaptativa, y se ven limpias desde densidad 3.
+**Cuencas.** Una cuenca hunde la malla y crea bucles a su alrededor: sirve para ojos, boca u orificios. **Piezas > Cuencas de ojos y boca** las coloca todas; con **V** abres una donde quieras. Las figuras de esferas ya las traen; para quitar una, bórrala con Alt + clic en la vista Esferas. Solo se ven en el acabado Adaptativa, y se ven limpias desde densidad 3.
 
 **Pasar a solo esferas** convierte una figura con formas y volúmenes. Los elimina, así que revisa el resultado. Puedes deshacerlo.
 

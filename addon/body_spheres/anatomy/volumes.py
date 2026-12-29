@@ -93,10 +93,11 @@ def add_muscles(t, amount=1.0, table=None):
 def add_sockets(t):
     """Cuencas de ojos y boca en una cabeza hecha solo con esferas. Alrededor de
     cada una la malla forma bucles, que es lo que se busca para esculpir la cara."""
-    remove_volumes(t, {"Ojo", "Boca"})
-    ids = [i for i in range(len(t)) if t.T[i] == 'head' and not t.V[i] and t.is_central(i)]
-    if not ids:
+    find = lambda: [i for i in range(len(t)) if t.T[i] == 'head' and not t.V[i] and t.is_central(i)]
+    if not find():
         return 0
+    remove_volumes(t, {"Ojo", "Boca"})
+    ids = find()
     n = len(t)
     skull = max(ids, key=lambda i: t.R[i])
     low = min(ids, key=lambda i: (t.C[i][2], i))

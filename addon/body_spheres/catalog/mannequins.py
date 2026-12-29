@@ -3,11 +3,13 @@
 import numpy as np
 
 from ..anatomy.labels import FRONT
+from ..core.pieces import FRONT_ARC, SLOPE
 from ..core.tree import Tree
 from .extremities import foot_figure, hand_figure
 
 # Perfiles por secciones: (x, y, z, semieje x, semieje y, semieje z[, corte, arco])
 # con la altura total = 1. Solo hay junta donde se marca CUT.
+# FRONT_ARC corta con el arco solo por delante. SLOPE, en la cadera: la ingle sube con esa inclinación, en radianes.
 CUT, WHOLE, JOINED = 1, -1, -2
 
 
@@ -48,6 +50,46 @@ FIGURES = {
              (.049, .012, .140, .0205, .0220, .028), (.048, .010, .060, .0110, .0135, .010, CUT, 0)),
         hand=.0270, fingers=(.9, 1.08), foot=(1.0, 0), bits=(("Glúteo", 'hip', .038, .040, .520, .042, (1, .92, 1.0), 1),
                           ("Trapecio", 'torso', .046, .014, .818, .026, (1.7, .85, .8), 1))),
+    'MUSE': dict(
+        name="Musa", about="Cabeza en huevo, ingle alta y pies lisos de puntillas", curve=1.0,
+        torso=((0, .012, .545, .050, .052, .036), (0, .010, .590, .062, .050, .028), (0, .004, .632, .048, .040, .022, CUT, -.35),
+               (0, .000, .662, .0445, .036, .022), (0, -.002, .690, .048, .039, .022, CUT, .08),
+               (0, -.018, .738, .061, .054, .034), (0, -.004, .775, .063, .050, .026, FRONT_ARC, .55),
+               (0, .011, .806, .055, .038, .022), (0, .014, .830, .030, .026, .016)),
+        neck=((0, .012, .848, .0190, .0205, .014, CUT, 0), (0, .004, .900, .0175, .0190, .016)),
+        head=((0, .003, .938, .0475, .057, .062, CUT, 0), (0, -.013, .907, .0365, .045, .046)),
+        shoulder=((.074, .010, .808, .024, .026, .024), (.090, .010, .800, .027, .031, .029)),
+        arm=((.102, .010, .776, .0275, .0305, .024, CUT, -.65), (.110, .011, .738, .0245, .0275, .026),
+             (.124, .013, .690, .0180, .0200, .020), (.131, .013, .664, .0155, .0165, .014, CUT, 0),
+             (.138, .006, .628, .0235, .0250, .026), (.143, -.004, .578, .0155, .0165, .018),
+             (.148, -.012, .520, .0098, .0118, .010, CUT, 0)),
+        hip=((.050, .014, .567, .046, .058, .045, SLOPE, .95),),
+        leg=((.055, .025, .510, .0510, .069, .050), (.056, .001, .440, .0490, .052, .045),
+             (.048, -.004, .385, .0380, .042, .038), (.038, -.005, .326, .0265, .0280, .020, CUT, 0),
+             (.043, .010, .262, .0330, .0350, .032), (.037, .012, .180, .0190, .0210, .026),
+             (.032, .008, .101, .0108, .0125, .012, CUT, 0)),
+        hand=.0215, fingers=(1.0, .92), foot=(.88, .62, False), bits=()),
+    'TITAN': dict(
+        name="Titán", about="Pecho en barril, pectorales en visera y muescas en codos y rodillas", curve=.35,
+        torso=((0, .012, .520, .050, .052, .036), (0, .008, .570, .070, .054, .028), (0, .004, .606, .0670, .050, .022, CUT, -.08),
+               (0, .002, .646, .065, .047, .026), (0, .000, .685, .066, .049, .022, CUT, .08),
+               (0, -.016, .716, .082, .059, .030), (0, -.004, .746, .099, .068, .026, FRONT_ARC, .60),
+               (0, .004, .782, .110, .063, .028), (0, .016, .838, .050, .040, .019)),
+        neck=((0, .016, .850, .0290, .0300, .014, CUT, 0), (0, .006, .905, .0260, .0270, .016)),
+        head=((0, .002, .938, .0495, .060, .060, CUT, 0), (0, -.016, .904, .0405, .045, .043)),
+        shoulder=((.112, .006, .798, .034, .036, .034), (.132, .007, .784, .038, .042, .040)),
+        arm=((.143, .008, .752, .0370, .0405, .028, CUT, -.65), (.150, .009, .704, .0335, .0375, .030),
+             (.157, .013, .655, .0230, .0250, .022), (.160, .013, .630, .0205, .0220, .014, CUT, 0),
+             (.165, .006, .594, .0340, .0315, .016), (.167, -.004, .545, .0190, .0205, .020),
+             (.169, -.012, .484, .0118, .0145, .010, CUT, 0)),
+        hip=((.048, .012, .535, .046, .056, .044, SLOPE, .92),),
+        leg=((.053, .012, .475, .0455, .057, .050), (.054, .002, .410, .0445, .050, .044),
+             (.050, -.004, .340, .0320, .036, .034), (.048, -.006, .286, .0250, .0275, .020, CUT, 0),
+             (.052, .008, .222, .0370, .0380, .016), (.050, .012, .140, .0205, .0220, .028),
+             (.048, .010, .058, .0110, .0135, .010, CUT, 0)),
+        hand=.0270, fingers=(.9, 1.08), foot=(1.0, 0, False),
+        bits=(("Muesca del codo", ('arm', 3), .160, -.016, .632, .0170, (1, 1, 1), -1),
+              ("Muesca de la rodilla", ('leg', 3), .048, .030, .288, .0190, (1, 1, 1), -1))),
 }
 
 
@@ -83,18 +125,23 @@ def mannequin(kind='HEROINE', exaggeration=1.0, head=1.0, spec=None):
     for tag in ('shoulder', 'arm'):
         for row in spec[tag]:
             k = put(k, row, tag)
+            last.setdefault('rows', {}).setdefault(tag, []).append(k)
     hand_figure(t, k, spec['hand'], *spec['fingers'])
     k = 0
     for tag in ('hip', 'leg'):
         for row in spec[tag]:
             k = last[tag] = put(k, row, tag)
             last.setdefault('first_' + tag, k)
+            last['rows'].setdefault(tag, []).append(k)
     foot_figure(t, k, *spec['foot'])
     for i in range(len(t)):
         if t.T[i] in ('hand', 'foot'):
             t.J[i] = (JOINED, 0)
     for name, tag, x, y, z, r, s, sign in spec['bits']:
-        host = last['first_hip'] if tag == 'hip' else last['torso']
+        if isinstance(tag, tuple):      # (parte, número de sección)
+            host = last['rows'][tag[0]][tag[1]]
+        else:
+            host = last['first_hip'] if tag == 'hip' else last['torso']
         t.add_volume(host, (x, y, z), r, True, sign, s, FRONT, name)
     t.C[:, 2] -= t.bounds()[0][2]
     return t

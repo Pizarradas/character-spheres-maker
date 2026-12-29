@@ -7,6 +7,10 @@ from .links import Links
 from .rotation import FLIP
 from .surface import solve_surface
 
+# juntas especiales: la de una extremidad con el cuerpo, con su inclinación, y la que
+# solo se arquea por delante
+SLOPE, FRONT_ARC = 2, 3
+
 
 def split_pieces(tree, ln):
     """Pieza a la que pertenece cada tramo. Se corta donde cambia la parte del
@@ -37,7 +41,7 @@ def split_pieces(tree, ln):
             if ln.segs[prev][0] == ln.segs[prev][1] and prev is not None and flip is None:
                 same = True         # la junta de esa esfera es con su padre
             elif tree.J[p][0]:
-                same = tree.J[p][0] < 0
+                same = tree.J[p][0] < 0 or tree.J[p][0] == SLOPE
         if not same and p != i and tree.J[i][0] == -2 and prev is not None and (
                 ln.chain[prev] != ln.chain[k]):
             same = True             # rama que no quiere junta: dedos con la palma

@@ -1,5 +1,21 @@
 # Historial de cambios
 
+## [0.13.0] - 2026-12-29
+
+Animales hechos solo con esferas y dos maniquíes nuevos.
+
+- Zorro, Perro, Araña y Pulpo rehechos: hocico con la boca abierta, patas con sus apoyos, garras y ojos.
+- Nuevos en «Figura de esferas»: Elefante, Pájaro, Pez y Serpiente.
+- La Araña reparte las patas entre dos esferas y el Pájaro tiene una cadena por pluma.
+- «Cuencas de ojos y boca» ya no borra las de una figura sin cabeza central.
+- Imágenes de la documentación renovadas.
+
+- Maniquíes nuevos, Musa y Titán: cabeza en huevo, cuello suelto, ingle alta, hombro en casquete y pie liso.
+- La ingle puede cortarse con la inclinación que se quiera, y gira con la pierna al posar.
+- Las juntas curvas del maniquí tienen el mismo ancho en todo el recorrido, sin bordes dentados.
+
+El botón «Animal» sigue dando las versiones anteriores, con formas achatadas.
+
 ## [0.12.0] - 2026-12-29
 
 Mujer, Hombre y Minotauro rehechos desde cero con las normas de ZSpheres.

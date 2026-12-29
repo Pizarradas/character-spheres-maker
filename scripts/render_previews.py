@@ -3,15 +3,16 @@
     blender --background --factory-startup --python scripts/render_previews.py
 """
 import sys
+from math import radians
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
 import _scene as scene  # noqa: E402
 from body_spheres.anatomy.poses import POSES  # noqa: E402
-from body_spheres.catalog.animals import ANIMALS  # noqa: E402
-from body_spheres.catalog.mannequins import FIGURES  # noqa: E402
 from body_spheres.catalog.structures import STRUCTURES  # noqa: E402
+from body_spheres.catalog.zanimals import ANIMALS  # noqa: E402
+from mathutils import Matrix  # noqa: E402
 
 OUT = scene.ROOT / "outputs" / "renders"
 
@@ -27,11 +28,16 @@ def spheres():
             ob.body_spheres.density = density
             if skin and density == 3:       # la malla ligera enseña sus caras
                 ob.data.polygons.foreach_set('use_smooth', [False] * len(ob.data.polygons))
-            for m in ob.data.materials:
-                if m.name == "BS Piel":
-                    m.diffuse_color = (.62, .19, .13, 1)
+    clay()
     scene.studio(1700, 1400, 7.4, (2.9, 2.9))
     scene.render(OUT / "esferas.png")
+
+
+def clay():
+    """Todas las pieles del mismo color que en la imagen principal."""
+    for m in scene.bpy.data.materials:
+        if m.name.startswith("BS Piel"):
+            m.diffuse_color = (.62, .19, .13, 1)
 
 
 def layers():
@@ -50,26 +56,41 @@ def layers():
 
 
 def poses():
+    """Las seis poses en los tres personajes de esferas."""
     scene.reset()
-    rows = len(FIGURES)
-    for r, kind in enumerate(FIGURES):
+    for r, kind in enumerate(("WOMAN", "MAN", "BEAST")):
         for c, name in enumerate(POSES):
-            scene.add("hero", (c * 1.15, 0, (rows - 1 - r) * 2), 300 if name == 'RUN' else 330, True,
-                      kind=kind, pose=name, own_pose=False)
-    scene.studio(1600, 900, 7.1, (2.9, 1.9))
+            turn = 300 if name == 'RUN' else 330
+            scene.add("zsphere", (c * 1.45, 0, (2 - r) * 2), turn, True, kind=kind, pose=name)
+    clay()
+    scene.studio(1700, 1330, 8.8, (3.55, 2.95))
     scene.render(OUT / "poses.png")
 
 
 def animals():
+    """Cada animal en esferas y, debajo, en piel."""
     scene.reset()
-    columns = 5
     for n, kind in enumerate(ANIMALS):
-        scene.add("animal", (n % columns * 1.6, 0, -(n // columns) * 1.75), 50, True, kind=kind)
-        ob = scene.bpy.context.view_layer.objects.active
-        s = 1.25 / max(ob.dimensions)
-        ob.scale = (s, s, s)
-    scene.studio(1600, 700, 8.0, (3.2, -.3))
+        for skin in (False, True):
+            ob = scene.add("zsphere", (n % 4 * 1.75, 0, -(n // 4) * 2.75 - skin * 1.3), 0, skin, kind=kind)
+            # algo desde arriba, para que se vean las alas y las curvas
+            tilt = Matrix.Rotation(radians(24), 3, 'X') @ Matrix.Rotation(radians(50), 3, 'Z')
+            ob.rotation_euler = tilt.to_euler()
+            s = 1.35 / max(ob.dimensions)
+            ob.scale = (s, s, s)
+    clay()
+    scene.studio(1700, 1330, 7.0, (2.62, -1.55))
     scene.render(OUT / "animales.png")
+
+
+def mannequins():
+    """Musa y Titán, de espaldas y de frente."""
+    scene.reset()
+    for c, (kind, turn) in enumerate((("MUSE", 210), ("MUSE", 330), ("TITAN", 330), ("TITAN", 205))):
+        scene.add("hero", (c * 1.0, 0, 0), turn, True, kind=kind)
+    clay()
+    scene.studio(1700, 850, 4.3, (1.5, .92))
+    scene.render(OUT / "maniquies.png")
 
 
 if __name__ == "__main__":
@@ -77,3 +98,4 @@ if __name__ == "__main__":
     layers()
     poses()
     animals()
+    mannequins()
