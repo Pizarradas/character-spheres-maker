@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## [0.14.1] - 2026-12-29
+
+- Musa y Titán rediseñados, con proporciones y cortes propios: Musa, bailarina de piernas largas; Titán, forzudo rechoncho con guanteletes. Las figuras guardadas no cambian.
+
 ## [0.14.0] - 2026-12-29
 
 Todo se crea solo con esferas.

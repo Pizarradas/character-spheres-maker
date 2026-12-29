@@ -8,7 +8,7 @@ Todo está en la vista 3D: pulsa **N** y abre la pestaña **Body Spheres**.
 | --- | --- |
 | Figura de esferas | Mujer, hombre, minotauro, zorro, perro, araña, pulpo, elefante, pájaro, pez o serpiente. Solo esferas y enlaces |
 | Esfera suelta | Empezar de cero, también solo con esferas |
-| Maniquí | Heroína, Héroe, Musa o Titán: figuras con juntas, también solo con esferas. Musa y Titán llevan la ingle alta, el hombro en casquete y el pie liso |
+| Maniquí | Heroína, Héroe, Musa o Titán: figuras con juntas, también solo con esferas. Musa es una bailarina de piernas largas; Titán, un forzudo rechoncho. Los dos llevan mallas cortas y el pie liso |
 | Personaje estilizado | Una especie combinada con una forma de cuerpo, solo con esferas |
 
 ## Las dos vistas

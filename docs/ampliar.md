@@ -22,17 +22,16 @@ Los animales van en `catalog/animals.py`, con el mismo formato y una lista de cu
 Añade una entrada a `FIGURES` en `catalog/mannequins.py`. Cada parte es una lista de esferas:
 
 ```python
-(0, -.004, .775, .0500, .013, FRONT_ARC, .44)
+(0, -.004, .755, .0470, .020, CUT, -.25)
 # x, y, z, radio, separación, junta y arco
 ```
 
 Con separación, la esfera lleva una hermana igual a cada lado: así se ensancha el torso sin achatar nada. La junta y el arco solo se escriben donde haya corte:
 
-- `CUT`: junta recta o en arco.
-- `FRONT_ARC`: el arco solo se marca por delante, como en el pecho.
+- `CUT`: junta recta o en arco. Con arco positivo sube por el centro; con negativo, baja.
 - `SLOPE`: solo en la cadera. La ingle sube con esa inclinación, en radianes.
 
-- `extra` añade esferas hijas, como el glúteo, y `notches`, huecos, como los de codos y rodillas.
+- `extra` añade esferas hijas, como el glúteo.
 - `foot` admite un tercer valor: `False` deja el pie liso, sin dedos.
 
 ## Un personaje
