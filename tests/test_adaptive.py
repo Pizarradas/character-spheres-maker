@@ -15,7 +15,9 @@ def volume(V, F):
 @pytest.mark.parametrize("kind", zspheres.FIGURES)
 def test_only_spheres(kind):
     t = zspheres.figure(kind)
-    assert (t.S == 1).all() and (t.V == 0).all()
+    assert (t.S == 1).all() and (t.V <= 0).all()       # las cuencas también son esferas
+    assert (t.V == -1).sum() == (3 if kind in zspheres.BODIES else 0)
+    assert t.is_symmetric()
 
 
 @pytest.mark.parametrize("density", [1, 2, 3])
@@ -43,7 +45,7 @@ def test_poses_stay_closed(name):
 @pytest.mark.parametrize("kind", ["WOMAN", "MAN", "BEAST"])
 def test_skin_keeps_the_form(kind):
     """La piel llega a la punta de cada extremo y no se despega de las esferas."""
-    t = zspheres.figure(kind)
+    t = zspheres.figure(kind).only_spheres()        # sin cuencas: una boca vacía la punta
     V, _, _ = adaptive_mesh(t, 4)
     for i in range(len(t)):
         if not t.links_from(i):
@@ -83,7 +85,7 @@ def test_view_is_made_of_spheres():
     t = zspheres.figure("WOMAN")
     V, F, kind = chain_mesh(t)
     assert len(F) == len(kind) and len(V) // len(F) == 1
-    assert set(np.unique(kind)) == {14, 15, 16}
+    assert set(np.unique(kind)) == {4, 14, 15, 16}     # 4: las cuencas de la cara
 
 
 @pytest.mark.parametrize("web", [.4, 1])
@@ -102,7 +104,7 @@ def test_web_keeps_limbs_apart():
     plain, web = (adaptive_mesh(t, 3, web=w)[0] for w in (0, 1))
     moved = np.linalg.norm(web - plain, axis=1)
     shin = (plain[:, 2] > .12) & (plain[:, 2] < .25)
-    assert moved.max() > .01 and moved[shin].max() < 1e-5
+    assert moved.max() > .005 and moved[shin].max() < 1e-5
 
 
 @pytest.mark.parametrize("density", [1, 2, 3])

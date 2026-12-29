@@ -1,5 +1,16 @@
 # Historial de cambios
 
+## [0.12.0] - 2026-12-29
+
+Mujer, Hombre y Minotauro rehechos desde cero con las normas de ZSpheres.
+
+- Traen cuencas de ojos y boca, y esferas de apoyo en codos y rodillas.
+- El grosor cambia poco a poco: hombros redondeados, torso continuo y talón integrado.
+- La cadera da la forma del glúteo en la misma cadena de la pierna, sin pliegues.
+- El Minotauro tiene lomo, dorsales, pecho, pezuñas, cola y manos de cinco dedos.
+- Estas figuras empiezan con densidad 3, que es donde la cara se ve limpia.
+- En cabezas con hocico, la boca se abre en la punta.
+
 ## [0.11.0] - 2026-12-29
 
 Mejoras a partir de tutoriales de ZSpheres. Las fuentes están en `docs/investigacion-zspheres.md`.

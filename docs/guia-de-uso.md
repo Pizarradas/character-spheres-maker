@@ -37,6 +37,7 @@ Todo son esferas. Los enlaces se calculan solos: pasan del tamaño del padre al 
 
 - **Para dar forma, añade esferas**, no las achates. Un gemelo es una esfera más ancha en la pierna; un pecho es una esfera hija del torso.
 - **Una esfera hija solo se une a su padre.** Lo que está cerca pero no unido queda separado en la malla.
+- **Da el glúteo con la cadera.** Colócala algo hacia atrás en la cadena de la pierna: una esfera aparte ahí pliega la malla.
 - **Separa las ramas.** Si dos hijos salen casi en la misma dirección, sus caras se aprietan. Añade una esfera intermedia y ramifica desde ella.
 
 En **Piel** eliges el acabado:
@@ -46,7 +47,7 @@ En **Piel** eliges el acabado:
 | Adaptativa | Quads que siguen la estructura. **Densidad** 1 es la caja mínima, 2 la malla facetada y 4 una superficie suave. **Anillos** añade cortes entre esferas. **Membrana** rellena axilas, ingles y la base de los dedos |
 | Unificada | Una superficie uniforme que funde lo que se toca |
 
-**Cuencas.** Una cuenca hunde la malla y crea bucles a su alrededor: sirve para ojos, boca u orificios. **Piezas > Cuencas de ojos y boca** las coloca todas; con **V** abres una donde quieras. Solo se ven en el acabado Adaptativa.
+**Cuencas.** Una cuenca hunde la malla y crea bucles a su alrededor: sirve para ojos, boca u orificios. **Piezas > Cuencas de ojos y boca** las coloca todas; con **V** abres una donde quieras. Mujer, Hombre y Minotauro ya las traen; para quitar una, bórrala con Alt + clic en la vista Esferas. Solo se ven en el acabado Adaptativa, y se ven limpias desde densidad 3.
 
 **Pasar a solo esferas** convierte una figura con formas y volúmenes. Los elimina, así que revisa el resultado. Puedes deshacerlo.
 

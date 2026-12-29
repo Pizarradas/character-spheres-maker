@@ -114,10 +114,17 @@ def add_sockets(t):
         d = front + np.array([out, 0, 0]) + up * high
         r = r * t.R[i]
         t.add_volume(i, t.C[i] + d / np.linalg.norm(d) * (t.R[i] - .35 * r), r, True, -1, name=name)
-    put(skull, .46, -.12, .22, "Ojo")
+    snout = t.C[jaw] - t.C[skull]
+    if jaw >= 0 and np.linalg.norm(snout) > t.R[jaw] + t.R[skull]:
+        put(skull, .46, -.12, .22, "Ojo")
+        r = .5 * t.R[jaw]           # hocico: la boca va en la punta
+        d = snout / np.linalg.norm(snout)
+        t.add_volume(jaw, t.C[jaw] + d * (t.R[jaw] - .35 * r), r, True, -1, name="Boca")
+        return len(t) - n
+    put(skull, .44, -.12, .19, "Ojo")
     # algo por debajo del centro de la mandíbula: más arriba, la malla la daría al cráneo
     if jaw >= 0:
-        put(jaw, 0, -.2, .38, "Boca")
+        put(jaw, 0, -.15, .29, "Boca")
     else:
         put(skull, 0, -.78, .22, "Boca")
     return len(t) - n

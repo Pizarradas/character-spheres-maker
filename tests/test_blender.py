@@ -70,13 +70,13 @@ def test_only_spheres_flow(ops):
     s = ob.body_spheres
     assert s.pure and s.join == "ADAPTIVE"
     ops.pose(kind="GUARD")
-    s.show_skin = True
+    s.show_skin, s.density = True, 2
     base = len(ob.data.polygons)
     s.density = 3
     assert len(ob.data.polygons) == base * 4
     ops.part_add(name="hand5")
     ops.part_add(name="horns")
-    assert not any(n.volume for n in s.nodes)
+    assert not any(n.volume > 0 for n in s.nodes)
     assert all(abs(k - 1) < 1e-6 for n in s.nodes for k in n.shape)
     ops.convert(armature=True)
     assert active().type == "ARMATURE"
@@ -108,9 +108,8 @@ def test_sockets_support_and_review(ops):
     assert sum(n.volume == -1 for n in s.nodes) == 3
     ops.part_add(name="horns")
     assert sum(n.volume == -1 for n in s.nodes) == 3
-    n, s.active = len(s.nodes), -1
-    ops.support()
-    assert len(s.nodes) > n
+    s.active = -1
+    assert ops.support() == {"CANCELLED"}       # la figura ya trae sus apoyos
     ops.review()
     name, rev, found = json.loads(bpy.context.window_manager.body_spheres.review)
     assert (name, rev, found) == (active().name, s.rev, [])
@@ -137,3 +136,11 @@ def test_web_is_saved_with_the_figure(ops):
     ops.figure_add(name="prueba de membrana.json")
     assert abs(active().body_spheres.web - .7) < 1e-6
     ops.library_delete(name="prueba de membrana.json")
+
+
+def test_support_adds_spheres(ops):
+    ops.zsphere(kind="FOX")
+    s = active().body_spheres
+    n, s.active = len(s.nodes), -1
+    ops.support()
+    assert len(s.nodes) > n

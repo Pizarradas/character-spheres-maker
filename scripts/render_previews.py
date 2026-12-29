@@ -21,10 +21,12 @@ def spheres():
     scene.reset()
     for r, kind in enumerate(("WOMAN", "MAN", "BEAST")):
         z, turn = (2 - r) * 2, 32 if kind == "BEAST" else 22
-        for c, (skin, density, back) in enumerate(((False, 2, 0), (True, 2, 0), (True, 4, 0),
+        for c, (skin, density, back) in enumerate(((False, 2, 0), (True, 3, 0), (True, 4, 0),
                                                    (False, 2, 1), (True, 4, 1))):
             ob = scene.add("zsphere", (c * 1.45, 0, z), turn + 180 * back, skin, kind=kind)
             ob.body_spheres.density = density
+            if skin and density == 3:       # la malla ligera enseña sus caras
+                ob.data.polygons.foreach_set('use_smooth', [False] * len(ob.data.polygons))
             for m in ob.data.materials:
                 if m.name == "BS Piel":
                     m.diffuse_color = (.62, .19, .13, 1)

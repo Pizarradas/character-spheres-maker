@@ -57,6 +57,8 @@ class BS_OT_zsphere(bpy.types.Operator):
             poses.pose(t, self.pose)
         ob = only_spheres(new_object(context, zspheres.FIGURES[self.kind][0], t))
         ob.body_spheres.symmetry = t.is_symmetric()
+        if (t.V < 0).any():
+            ob.body_spheres.density = 3     # con menos, las cuencas de la cara salen arrugadas
         return {'FINISHED'}
 
 
