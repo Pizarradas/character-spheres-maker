@@ -1,0 +1,27 @@
+name: Publicar versión
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install numpy pytest
+      - run: python -m pytest
+      - run: python scripts/build.py
+      - name: Crear la versión en GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          test -f "outputs/releases/body_spheres-${TAG#v}.zip"
+          gh release create "$TAG" outputs/releases/*.zip --title "$TAG" --notes "Cambios en CHANGELOG.md"

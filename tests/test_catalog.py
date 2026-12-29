@@ -1,0 +1,44 @@
+"""Todo lo que se añade al catálogo pasa por aquí sin escribir pruebas nuevas."""
+import numpy as np
+import pytest
+from body_spheres.anatomy.labels import LABELS
+from body_spheres.catalog import animals, characters, mannequins, structures
+from body_spheres.core import bad_edges, clean_skin, mannequin_mesh
+
+FIGURES = {
+    **{f"animal-{k}": v[2] for k, v in animals.ANIMALS.items()},
+    **{f"structure-{k}": lambda k=k: structures.structured(k) for k in structures.STRUCTURES},
+    **{f"bare-{k}": lambda k=k: structures.structured(k, False) for k in structures.STRUCTURES},
+    **{f"mannequin-{k}": lambda k=k: mannequins.mannequin(k) for k in mannequins.FIGURES},
+    **{f"character-{k}": lambda k=k: characters.character(k) for k in characters.SPECIES},
+}
+
+
+@pytest.mark.parametrize("name", FIGURES)
+def test_figure_is_valid(name):
+    t = FIGURES[name]()
+    assert np.isfinite(t.C).all() and (t.R > 0).all()
+    assert (t.P < 0).sum() == 1, "una sola raíz"
+    assert set(t.T) <= {*LABELS, ""}, "partes conocidas"
+    assert not any(t.V[p] for p in t.P if p >= 0), "un volumen no tiene hijos"
+    if name != "animal-SNAKE":
+        assert t.is_symmetric()
+
+
+@pytest.mark.parametrize("name", FIGURES)
+def test_skin_closes(name):
+    _, faces, bad = clean_skin(FIGURES[name](), 110, .6, 4)
+    assert bad == 0 and len(faces) > 500
+
+
+@pytest.mark.parametrize("kind", mannequins.FIGURES)
+def test_mannequin_pieces_close(kind):
+    _, faces, groups = mannequin_mesh(mannequins.mannequin(kind), 120, .6, 3)
+    assert bad_edges(faces) == 0
+    assert len(np.unique(groups)) > 10
+
+
+@pytest.mark.parametrize("table", [structures.STRUCTURES, mannequins.FIGURES])
+def test_figures_describe_themselves(table):
+    for spec in table.values():
+        assert spec["name"] and spec["about"]

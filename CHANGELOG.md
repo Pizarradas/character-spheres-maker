@@ -1,0 +1,40 @@
+# Historial de cambios
+
+## [0.10.0] - 2026-12-29
+
+Vuelta a la base: figuras hechas solo con esferas.
+
+- Figuras de esferas: Mujer, Hombre, Minotauro, Zorro, Perro, Araña y Pulpo. Solo esferas, unidas por esferas de enlace.
+- Piel adaptativa: malla ligera de quads que sigue la estructura, con densidad y anillos ajustables. Dedos y piernas nunca se funden entre sí.
+- «Esfera suelta» empieza también en este modo.
+- «Pasar a solo esferas» convierte cualquier figura anterior.
+- Las figuras con formas y volúmenes siguen disponibles y se abren igual que antes.
+
+## [0.9.0] - 2026-12-29
+
+Primera versión en repositorio propio. Genera las mismas figuras que la 0.8.0.
+
+- Código repartido en cuatro capas: motor, anatomía, catálogo e integración con Blender.
+- El motor funciona sin Blender instalado.
+- Los cuerpos estructurados y los maniquíes se añaden escribiendo solo datos.
+- Pruebas automáticas, paquete, imágenes y escenas generados por scripts.
+
+## [0.8.0] - 2026-12-29
+
+- Cuerpos estructurados en dos capas: articulaciones y volúmenes.
+- Articulaciones reconocidas y marcadas en naranja. Rotar dobla siempre por ellas.
+- La musculatura se ajusta al codo y la rodilla de cada figura.
+
+## [0.7.1] - 2026-12-29
+
+- Manos y pies con estructura de ZSpheres y más detalle en los maniquíes.
+- Bases nuevas: Zorro y Bestia.
+- El esqueleto tiene un hueso raíz.
+- La cabeza propia sigue al cuello y su panel ya no se bloquea.
+- Al cambiar una mano, un pie o una cabeza se conserva el tamaño.
+- Igualar lados crea las esferas que faltan y quita las que sobran.
+- Los pies de puntillas apoyan los dedos al cambiar de pose.
+
+## [0.7.0] - 2026-12-24
+
+- Maniquíes con juntas y personajes estilizados.

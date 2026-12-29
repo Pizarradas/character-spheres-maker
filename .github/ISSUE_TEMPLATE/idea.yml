@@ -1,0 +1,9 @@
+name: Idea
+description: Una figura, pose o herramienta nueva
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: Qué te gustaría poder hacer
+    validations:
+      required: true

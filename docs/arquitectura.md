@@ -1,0 +1,100 @@
+# Arquitectura
+
+## Idea central
+
+Una figura es un **árbol de esferas** (`core.Tree`). Cada esfera guarda posición, radio, forma, orientación, padre, pareja simétrica y parte del cuerpo. Todo lo demás se calcula a partir de ahí: la vista, la piel, las poses y el esqueleto. La malla nunca es la fuente de verdad.
+
+## Capas
+
+```
+blender  →  catalog  →  anatomy  →  core
+interfaz    figuras     cuerpo      geometría
+```
+
+Cada capa solo conoce a las que tiene a su derecha. `tests/test_architecture.py` lo comprueba en cada cambio, y también que ninguna salvo `blender` importe `bpy`.
+
+### `core`: motor
+
+| Módulo | Contenido |
+| --- | --- |
+| `rotation` | Cuaterniones y reflejo de la simetría |
+| `tree` | `Tree`: datos y edición (añadir, mover, girar, igualar lados) |
+| `links` | Agrupa tramos en cadenas continuas: tronco, brazo, dedo |
+| `spheres` | Vista de esferas, con enlaces o con tramos |
+| `adaptive` | Piel adaptativa: del árbol a una malla de quads |
+| `field` | Distancia de cada punto a la figura |
+| `surface` | Del campo a una malla cerrada de quads |
+| `pieces` | Reparto en masas y grupos de caras |
+| `mannequin` | Piel cortada en piezas con juntas |
+
+### `anatomy`: conocimiento del cuerpo
+
+| Módulo | Contenido |
+| --- | --- |
+| `labels` | Nombres de las partes |
+| `skeleton` | Recorridos y articulaciones |
+| `proportions` | Tipos de cuerpo y proporciones |
+| `volumes` | Músculos y rostro |
+| `poses` | Posturas y apoyo de los pies |
+| `attach` | Colocar y sustituir piezas |
+| `storage` | Piezas y figuras en JSON |
+
+### `catalog`: lo que se ofrece
+
+Casi todo son tablas de medidas: `zspheres`, `structures`, `mannequins`, `characters`, `animals`, `humanoid`, `extremities` y `pieces`. Es la capa que más debe crecer. Ver [ampliar el catálogo](ampliar.md).
+
+### `blender`: integración
+
+| Módulo | Contenido |
+| --- | --- |
+| `registration` | Alta y baja del complemento |
+| `properties` | Datos guardados en el objeto y en la ventana |
+| `figure` | Paso entre el objeto y el árbol. `commit` guarda y redibuja |
+| `editor` | Edición directa con el ratón |
+| `operators/` | Botones, agrupados por tarea |
+| `panels`, `guides`, `materials` | Lo que se ve |
+| `library`, `own_head` | Biblioteca del usuario y cabeza propia |
+
+## Piel adaptativa
+
+Es la malla de las figuras de solo esferas. El planteamiento sigue el comportamiento documentado del *Adaptive Skin* de ZBrush y el algoritmo publicado B-Mesh (Ji, Liu y Wang, 2010). El código es propio.
+
+1. **Caja.** La raíz, las ramificaciones y los dobleces cerrados son cajas divididas en celdas. Cada rama recibe la celda que mejor apunta a ella; se elige la caja más sencilla en la que caben todas.
+2. **Barrido.** De cada celda sale un tubo de anillos de cuatro lados. No pone anillos hasta la distancia a la que deja de cruzarse con las ramas vecinas.
+3. **Densidad.** Cada nivel aplica Catmull-Clark y vuelve a apoyar los vértices en las esferas, abriendo las caras que queden plegadas.
+
+| | B-Mesh | Aquí |
+| --- | --- | --- |
+| Uniones | Envolvente convexa, con triángulos | Caja con celdas, siempre quads y cerrada |
+| Ajuste | A todas las esferas | Solo a las vecinas en el árbol: lo cercano no se funde |
+| Simetría | No se trata | Se construye un lado y se refleja |
+
+## De las esferas a la piel fundida
+
+1. `links` ordena los tramos en cadenas.
+2. `field` mide la distancia a cada cadena y funde las que nacen unas de otras.
+3. `surface` extrae la malla: una pasada gruesa localiza la superficie y otra fina solo trabaja cerca de ella.
+4. En el maniquí, manos y pies se calculan aparte con 2,1 veces más detalle, porque un dedo apenas ocupa dos celdas de la rejilla general.
+
+## Estructura y volumen
+
+- Una **esfera** forma tramo y puede ser articulación.
+- Un **volumen** cuelga de una esfera, no tiene hijos y sigue sus movimientos. Suma o excava.
+
+`skeleton.joints` deduce las articulaciones en figuras con dos brazos y dos piernas. Codo y rodilla son el punto más fino del centro de la extremidad. En el resto de figuras articulan todas las esferas que tienen continuación. `skeleton.handle` traduce «tiro de aquí» en «gira desde esta articulación».
+
+## Decisiones
+
+- **El identificador interno sigue siendo `body_spheres`.** Los archivos `.blend` guardan los datos con ese nombre. Cambiarlo dejaría sin edición las figuras ya creadas.
+- **Las propiedades guardadas no se renombran ni se reordenan.** Se pueden añadir, siempre con un valor por defecto.
+- **La vista de esferas es para trabajar y la piel, para comprobar.** Calcular la piel es lo más lento del sistema.
+- **Las articulaciones se deducen, no se guardan.** Así funcionan también en archivos antiguos. A cambio, engordar mucho un codo puede moverlo de sitio.
+
+## Límites conocidos
+
+- En la piel adaptativa, varias ramas muy juntas dejan algunas caras apretadas en la unión.
+- No hay equivalente a las esferas imán ni a las esferas invertidas de ZBrush.
+- Las poses predefinidas no cubren cuadrúpedos.
+- No se pueden marcar articulaciones a mano.
+- El esqueleto trata cada mano como una pieza en el acabado de maniquí.
+- La piel es una base para esculpir, no anatomía detallada.

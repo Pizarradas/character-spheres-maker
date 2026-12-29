@@ -1,0 +1,22 @@
+# Archivos generados
+outputs/*
+!outputs/README.md
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Blender
+*.blend1
+*.blend2
+
+# Sistema y editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
