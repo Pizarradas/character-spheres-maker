@@ -46,6 +46,23 @@ COMMON = (("Q G S F R V", "cambiar de herramienta"), ("Clic", "elegir esfera"),
           ("Ctrl + Z", "deshacer"), ("H", "ocultar esta ayuda"), ("Esc", "terminar"))
 
 
+# Dibujos de las ediciones abiertas. Se guardan fuera del operador porque Blender
+# lo destruye al abrir otro archivo o desactivar el complemento.
+_handles = []
+
+
+def _remove_handles(handles):
+    for h in handles:
+        if h in _handles:
+            _handles.remove(h)
+            bpy.types.SpaceView3D.draw_handler_remove(h, 'WINDOW')
+
+
+def clear_handles():
+    """Quita de la vista lo que haya dejado cualquier edición abierta."""
+    _remove_handles(list(_handles))
+
+
 class BS_OT_finish(bpy.types.Operator):
     """Termina la edición de esferas (Esc)"""
     bl_idname = "body_spheres.finish"
@@ -90,6 +107,7 @@ class BS_OT_edit(bpy.types.Operator):
             self._draw, (), 'WINDOW', 'POST_VIEW')
         self._handle2 = bpy.types.SpaceView3D.draw_handler_add(
             self._draw_help, (), 'WINDOW', 'POST_PIXEL')
+        _handles.extend((self._handle, self._handle2))
         context.window_manager.modal_handler_add(self)
         self._header(context)
         return {'RUNNING_MODAL'}
@@ -99,9 +117,12 @@ class BS_OT_edit(bpy.types.Operator):
         ob = bpy.data.objects.get(self.ob_name)
         return ob if is_spheres(ob) else None
 
-    def extract_surface(self, context):
-        for h in (self._handle, self._handle2):
-            bpy.types.SpaceView3D.draw_handler_remove(h, 'WINDOW')
+    def cancel(self, context):
+        """Blender cierra la edición por su cuenta: otro archivo, ventana cerrada…"""
+        self._finish(context)
+
+    def _finish(self, context):
+        _remove_handles((self._handle, self._handle2))
         w = context.window_manager.body_spheres
         if w.editing == self.ob_name:
             w.editing = ""

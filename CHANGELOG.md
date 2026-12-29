@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## [0.10.1] - 2026-12-29
+
+Corrección de errores.
+
+- Salir de «Editar esferas» ya no da error ni deja la ayuda y los contornos en pantalla.
+- Abrir otro archivo o desactivar el complemento durante la edición ya no llena la consola de errores.
+- El acabado Maniquí funciona cuando una mano, un pie o una pierna cruza el centro del cuerpo con la simetría activa.
+
 ## [0.10.0] - 2026-12-29
 
 Vuelta a la base: figuras hechas solo con esferas.

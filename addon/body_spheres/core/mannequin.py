@@ -232,14 +232,23 @@ def _mannequin(tree, resolution, blend, smooth, curve, quick, gap, tall=None, en
             continue
         l0 = np.maximum(where.min(0) - 2, 0)
         l1 = where.max(0) + 3
+        central = sym and m == q
+        twin, over = None, 2
+        if sym and not central:
+            # lo que la pieza asoma al otro lado de x=0 es el reflejo de lo que
+            # asoma su gemela a este
+            twin = volume(mate[a])
+            past = np.argwhere(twin < 2 * h)
+            if len(past):
+                l0 = np.minimum(l0, np.maximum(past.min(0) - 2, 0))
+                l1 = np.maximum(l1, past.max(0) + 3)
+                l0[0], over = 0, int(past[:, 0].max()) + 3
         start = origin + l0 * h
         box = D[tuple(slice(x, y) for x, y in zip(l0, l1))].copy()
-        central = sym and m == q
-        if sym and not central and l0[0] == 0:
-            # justo al otro lado de x=0 manda la pieza gemela
-            twin = volume(mate[a])[tuple(slice(x, y) for x, y in zip(l0, l1))]
-            box = np.concatenate([twin[1::-1], box], 0)
-            start[0] -= 2 * h
+        if twin is not None and l0[0] == 0:
+            side = twin[:over, l0[1]:l1[1], l0[2]:l1[2]][::-1]
+            box = np.concatenate([side, box], 0)
+            start[0] -= len(side) * h
         if central and l0[0] > 0:
             continue
         V, F = extract_surface(box, h, start, central, smooth)

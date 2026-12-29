@@ -11,6 +11,7 @@ CLASSES = (*properties.CLASSES, *operators.CLASSES, *editor.CLASSES, *panels.CLA
 
 @persistent
 def _on_load(*_):
+    editor.clear_handles()
     for w in bpy.data.window_managers:
         w.body_spheres.editing = ""
         w.body_spheres.silhouette = False
@@ -28,6 +29,7 @@ def register():
 
 
 def unregister():
+    editor.clear_handles()
     guides.remove_guide()
     bpy.app.handlers.load_post.remove(_on_load)
     bpy.types.VIEW3D_MT_mesh_add.remove(panels.menu)

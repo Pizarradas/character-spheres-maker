@@ -29,3 +29,17 @@ def test_layer_dependencies(path):
                 assert top not in {"bpy", "bmesh", "mathutils", "gpu", "blf"}, name
         elif level == len(parts) and top in LAYERS:
             assert LAYERS.index(top) <= own, f"{parts[0]} no puede importar {top}"
+
+
+@pytest.mark.parametrize("path", MODULES, ids=lambda p: str(p.relative_to(ROOT)))
+def test_private_methods_exist(path):
+    """Un `self._algo()` mal escrito solo falla al usarlo: aquí se ve antes."""
+    for cls in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if not isinstance(cls, ast.ClassDef):
+            continue
+        nodes = list(ast.walk(cls))
+        known = {n.name for n in nodes if isinstance(n, ast.FunctionDef)}
+        known |= {n.attr for n in nodes if isinstance(n, ast.Attribute) and isinstance(n.ctx, ast.Store)}
+        used = {n.func.attr for n in nodes if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
+                and isinstance(n.func.value, ast.Name) and n.func.value.id == "self"}
+        assert not {u for u in used if u.startswith("_")} - known, cls.name

@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "body_spheres"
-version = "0.10.0"
+version = "0.10.1"
 name = "Body Spheres"
 tagline = "Bases de personajes estilizados y realistas con esferas"
 maintainer = "Jose"

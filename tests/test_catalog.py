@@ -1,8 +1,9 @@
 """Todo lo que se añade al catálogo pasa por aquí sin escribir pruebas nuevas."""
 import numpy as np
 import pytest
+from body_spheres.anatomy.attach import attach
 from body_spheres.anatomy.labels import LABELS
-from body_spheres.catalog import animals, characters, mannequins, structures
+from body_spheres.catalog import animals, characters, mannequins, pieces, structures
 from body_spheres.core import bad_edges, clean_skin, mannequin_mesh
 
 FIGURES = {
@@ -36,6 +37,16 @@ def test_mannequin_pieces_close(kind):
     _, faces, groups = mannequin_mesh(mannequins.mannequin(kind), 120, .6, 3)
     assert bad_edges(faces) == 0
     assert len(np.unique(groups)) > 10
+
+
+@pytest.mark.parametrize("quick", [False, True])
+def test_mannequin_pieces_may_cross_the_middle(quick):
+    """Una mano que pasa al otro lado del cuerpo no se queda cortada en x = 0."""
+    t = animals.ANIMALS["SPIDER"][2]()
+    attach(t, t.T.index("horn"), pieces.builtin()["mitten"][1], True)
+    assert t.is_symmetric()
+    V, F, _ = mannequin_mesh(t, 60, .6, 4, quick=quick)
+    assert F.min() >= 0 and bad_edges(F) == 0 and np.isfinite(V).all()
 
 
 @pytest.mark.parametrize("table", [structures.STRUCTURES, mannequins.FIGURES])
