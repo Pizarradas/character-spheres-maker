@@ -1,0 +1,20 @@
+name: Error
+description: Algo no funciona como debería
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: Qué ha pasado
+      description: Qué hiciste, qué esperabas y qué ocurrió. Una captura ayuda mucho.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Versión de Blender
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Versión de Body Spheres
+    validations:
+      required: true

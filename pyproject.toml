@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "character-spheres-maker"
+version = "0.10.0"
+description = "Personajes a partir de esferas en Blender: estructura, volumen y piel"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = ["numpy"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+# el complemento se instala en Blender; aquí solo interesan las dependencias
+[tool.setuptools]
+packages = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["addon"]
+markers = ["blender: necesita el paquete bpy"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E731", "E741"]       # lambdas con nombre y la letra l en geometría
+
+[tool.ruff.lint.per-file-ignores]
+"addon/body_spheres/catalog/*" = ["E501"]    # tablas de medidas
+
+[tool.ruff.format]
+quote-style = "preserve"
