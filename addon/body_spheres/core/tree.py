@@ -172,6 +172,23 @@ class Tree:
             self.P[mchild] = self._append_mirror(i, int(self.P[mchild]))
         return i
 
+    def support(self, i, sym):
+        """Esferas de apoyo a los dos lados de una articulación, para que al
+        doblarla conserve el grosor. Devuelve cuántas ha puesto en este lado."""
+        kids = self.links_from(i)
+        if self.P[i] < 0 or self.V[i] or len(kids) != 1:
+            return 0
+        made = 0
+        for child, far in ((kids[0], kids[0]), (i, int(self.P[i]))):
+            step = self.C[far] - self.C[i]
+            L, gap = float(np.linalg.norm(step)), 1.1 * self.R[i]
+            if L < 2 * gap:
+                continue            # ya hay una esfera cerca
+            f = gap / L
+            self.insert(child, self.C[i] + step * f, self.R[i] * (1 - f) + self.R[far] * f, sym)
+            made += 1
+        return made
+
     def _remove(self, idx):
         idx = set(idx)
         keep = [k for k in range(len(self)) if k not in idx]
@@ -211,12 +228,13 @@ class Tree:
             t._remove(ids)
         return t
 
-    def only_spheres(self):
-        """Copia sin achatar ninguna esfera y sin volúmenes ni piezas sueltas."""
+    def only_spheres(self, sockets=False):
+        """Copia sin achatar ninguna esfera y sin volúmenes ni piezas sueltas.
+        `sockets`: conserva los volúmenes que hunden."""
         t = self.copy()
         t.S[:] = 1
         t.J[:] = 0
-        loose = np.flatnonzero(t.V)
+        loose = np.flatnonzero(t.V > 0 if sockets else t.V)
         if len(loose):
             t._remove(loose.tolist())
         return t
@@ -323,6 +341,16 @@ class Tree:
         self.S[i] = np.clip(shape, 0.1, 5)
         if sym:
             self._mirror_edit([i])
+
+    def twist(self, i, angle, sym, to=None):
+        """Gira la rama de i sobre la recta que va de su padre a la esfera `to`, que no
+        se mueve. Sin `to`, sobre su propio tramo."""
+        if self.P[i] < 0:
+            return False
+        axis = self.C[i if to is None else to] - self.C[self.P[i]]
+        if np.linalg.norm(axis) < 1e-9:
+            return False
+        return self.rotate(i, axis, angle, sym)
 
     def rotate(self, i, axis, angle, sym):
         """Gira la rama de i alrededor de su padre. False si la simetría lo impide."""

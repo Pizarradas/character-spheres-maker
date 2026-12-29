@@ -1,7 +1,7 @@
 """Figuras de solo esferas y su malla adaptativa."""
 import numpy as np
 import pytest
-from body_spheres.anatomy import poses
+from body_spheres.anatomy import poses, volumes
 from body_spheres.catalog import animals, zspheres
 from body_spheres.core import Tree, adaptive_mesh, bad_edges, chain_mesh
 
@@ -84,3 +84,43 @@ def test_view_is_made_of_spheres():
     V, F, kind = chain_mesh(t)
     assert len(F) == len(kind) and len(V) // len(F) == 1
     assert set(np.unique(kind)) == {14, 15, 16}
+
+
+@pytest.mark.parametrize("web", [.4, 1])
+@pytest.mark.parametrize("kind", zspheres.FIGURES)
+def test_web_fills_the_folds(kind, web):
+    t = zspheres.figure(kind)
+    V, F, _ = adaptive_mesh(t, 2, web=web)
+    plain, G, _ = adaptive_mesh(t, 2)
+    assert bad_edges(F) == 0 and np.array_equal(F, G)
+    assert volume(plain, G) < volume(V, F) < 1.15 * volume(plain, G)
+
+
+def test_web_keeps_limbs_apart():
+    """La membrana llega solo a la ramificación: lejos de ella nada cambia."""
+    t = zspheres.figure("WOMAN")
+    plain, web = (adaptive_mesh(t, 3, web=w)[0] for w in (0, 1))
+    moved = np.linalg.norm(web - plain, axis=1)
+    shin = (plain[:, 2] > .12) & (plain[:, 2] < .25)
+    assert moved.max() > .01 and moved[shin].max() < 1e-5
+
+
+@pytest.mark.parametrize("density", [1, 2, 3])
+def test_socket_sinks_the_mesh(density):
+    t = Tree([(0, 0, 0)], [1.], [-1], [0])
+    t.add_volume(0, (.4, -.75, .2), .25, True, -1)
+    V, F, _ = adaptive_mesh(t, density)
+    assert bad_edges(F) == 0 and len(V) - len(F) == 2 and volume(V, F) > 0
+    assert np.linalg.norm(V, axis=1).min() < .8
+    assert max(np.linalg.norm(V - p, axis=1).min() for p in V * (-1, 1, 1)) < 1e-6
+
+
+@pytest.mark.parametrize("kind", zspheres.FIGURES)
+def test_face_sockets_stay_closed(kind):
+    t = zspheres.figure(kind)
+    made = volumes.add_sockets(t)
+    assert made == (0 if kind == "SPIDER" else 3)
+    assert volumes.add_sockets(t) == made and int((t.V == -1).sum()) == made
+    V, F, _ = adaptive_mesh(t, 3)
+    assert bad_edges(F) == 0 and np.isfinite(V).all()
+    assert max(np.linalg.norm(V - p, axis=1).min() for p in V * (-1, 1, 1)) < 1e-6

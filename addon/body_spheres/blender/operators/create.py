@@ -20,6 +20,7 @@ def only_spheres(ob):
     s = ob.body_spheres
     s.pure = True
     s.join = 'ADAPTIVE'
+    s.web = .4
     return ob
 
 

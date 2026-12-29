@@ -90,6 +90,39 @@ def add_muscles(t, amount=1.0, table=None):
     return len(t) - n
 
 
+def add_sockets(t):
+    """Cuencas de ojos y boca en una cabeza hecha solo con esferas. Alrededor de
+    cada una la malla forma bucles, que es lo que se busca para esculpir la cara."""
+    remove_volumes(t, {"Ojo", "Boca"})
+    ids = [i for i in range(len(t)) if t.T[i] == 'head' and not t.V[i] and t.is_central(i)]
+    if not ids:
+        return 0
+    n = len(t)
+    skull = max(ids, key=lambda i: t.R[i])
+    low = min(ids, key=lambda i: (t.C[i][2], i))
+    jaw = low if low != skull else -1
+    front = np.array([0.0, -1, 0])
+    if jaw >= 0:                # mira hacia donde asoma la mandíbula
+        axis = t.C[skull] - t.C[jaw]
+        axis = axis / max(np.linalg.norm(axis), 1e-9)
+        front = front - axis * (front @ axis)
+        front = front / max(np.linalg.norm(front), 1e-9)
+    up = np.cross([1.0, 0, 0], -front)
+    up = up if up[2] > 0 else -up
+
+    def put(i, out, high, r, name):
+        d = front + np.array([out, 0, 0]) + up * high
+        r = r * t.R[i]
+        t.add_volume(i, t.C[i] + d / np.linalg.norm(d) * (t.R[i] - .35 * r), r, True, -1, name=name)
+    put(skull, .46, -.12, .22, "Ojo")
+    # algo por debajo del centro de la mandíbula: más arriba, la malla la daría al cráneo
+    if jaw >= 0:
+        put(jaw, 0, -.2, .38, "Boca")
+    else:
+        put(skull, 0, -.78, .22, "Boca")
+    return len(t) - n
+
+
 def add_face(t):
     """Cuencas, nariz y pómulos orientados al frente de la cabeza."""
     remove_volumes(t, {m[0] for m in FACE})

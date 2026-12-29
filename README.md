@@ -12,12 +12,13 @@ The add-on is called **Body Spheres** inside Blender.
 
 - **Spheres only.** Seven starting figures, or a single sphere to start from scratch.
 - **Adaptive skin.** Quads that follow the body, with density from 1 to 6. Fingers and legs never merge with each other.
+- **Tools drawn from ZSpheres tutorials:** eye and mouth sockets, membrane at the folds, support spheres for joints and a structure check.
 - **Two-layer bodies**, as an alternative: a base structure with muscle volumes on top.
 - **Joint recognition.** When you rotate, the body bends at the elbow or knee, wherever you pull from.
 - **Six poses** for figures with two arms and two legs, and free rotation for everything else.
 - **Complete hands and feet**, with every finger and toe articulated.
 - **Other finishes:** blended skin, separate masses or a jointed mannequin.
-- **Quad mesh output**, with an optional skeleton.
+- **Quad mesh output**, with an optional skeleton or editable subdivision levels.
 
 ![The six poses on both mannequins](docs/images/poses.png)
 
@@ -62,6 +63,7 @@ The first three layers only use numpy and work without Blender. See [architectur
 | --- | --- |
 | [User guide](docs/guia-de-uso.md) | Creating, posing and converting figures |
 | [Architecture](docs/arquitectura.md) | Understanding the code and its design decisions |
+| [ZSpheres research](docs/investigacion-zspheres.md) | Tutorials studied, sources and good practice |
 | [Extending the catalog](docs/ampliar.md) | Adding bodies, animals, poses or parts |
 | [Development](docs/desarrollo.md) | Testing, packaging and publishing |
 | [Changelog](CHANGELOG.md) | Version history |

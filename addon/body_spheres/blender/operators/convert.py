@@ -49,6 +49,11 @@ Las esferas se conservan ocultas y puedes crear otra cuando quieras"""
     armature: BoolProperty(name="Con esqueleto", default=False,
                            description="Añade un hueso por tramo, con pesos automáticos")
 
+    levels: BoolProperty(
+        name="Niveles de subdivisión", default=False,
+        description="Con la piel adaptativa, guarda cada densidad como un nivel de Multirresolución: "
+                    "corriges en el bajo y detallas en el alto")
+
     @classmethod
     def poll(cls, context):
         return is_spheres(context.object) and context.mode == 'OBJECT'
@@ -67,6 +72,8 @@ Las esferas se conservan ocultas y puedes crear otra cuando quieras"""
         if neck >= 0:
             open_neck(me, full, neck)
         ob = link_result(context, src, me)
+        if self.levels and s.join == 'ADAPTIVE' and s.density > 1 and neck < 0:
+            split_levels(ob)
         if self.armature and t.segments():
             if not self._rig(context, src, ob, t, s.join not in ('FUSED', 'ADAPTIVE')):
                 self.report({'WARNING'}, "Esqueleto creado, pero fallaron los pesos automáticos")
@@ -116,6 +123,13 @@ Las esferas se conservan ocultas y puedes crear otra cuando quieras"""
         if rigid:
             rigid_weights(ob, rig)
         return any(v.groups for v in ob.data.vertices)
+
+
+def split_levels(ob):
+    """Recupera las densidades anteriores como niveles de Multirresolución."""
+    m = ob.modifiers.new("Niveles", 'MULTIRES')
+    bpy.ops.object.multires_rebuild_subdiv(modifier=m.name)
+    m.levels = m.sculpt_levels = m.render_levels = m.total_levels
 
 
 def add_face_sets(me, g):

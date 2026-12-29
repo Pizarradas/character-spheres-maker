@@ -96,3 +96,44 @@ def test_new_figure_starts_with_one_sphere(ops):
     assert active().body_spheres.pure
     active().body_spheres.show_skin = True
     assert len(active().data.polygons) == 24
+
+
+def test_sockets_support_and_review(ops):
+    import json
+
+    import bpy
+    ops.zsphere(kind="WOMAN")
+    s = active().body_spheres
+    ops.volume_set(kind="FACE")
+    assert sum(n.volume == -1 for n in s.nodes) == 3
+    ops.part_add(name="horns")
+    assert sum(n.volume == -1 for n in s.nodes) == 3
+    n, s.active = len(s.nodes), -1
+    ops.support()
+    assert len(s.nodes) > n
+    ops.review()
+    name, rev, found = json.loads(bpy.context.window_manager.body_spheres.review)
+    assert (name, rev, found) == (active().name, s.rev, [])
+
+
+def test_convert_with_levels(ops):
+    import bpy
+    ops.zsphere(kind="MAN")
+    s = active().body_spheres
+    s.show_skin, s.density = True, 3
+    skin = len(active().data.polygons)
+    ops.convert(levels=True)
+    ob = active()
+    assert ob.modifiers[0].type == "MULTIRES" and ob.modifiers[0].total_levels == 2
+    assert len(ob.data.polygons) * 16 == skin
+    high = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    assert len(high.data.polygons) == skin
+
+
+def test_web_is_saved_with_the_figure(ops):
+    ops.zsphere(kind="WOMAN")
+    active().body_spheres.web = .7
+    ops.save(what="FIGURE", name="prueba de membrana")
+    ops.figure_add(name="prueba de membrana.json")
+    assert abs(active().body_spheres.web - .7) < 1e-6
+    ops.library_delete(name="prueba de membrana.json")

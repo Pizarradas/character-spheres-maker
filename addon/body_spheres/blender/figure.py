@@ -148,15 +148,17 @@ def visible_tree(ob, tree):
 
 
 def part_groups(tree):
-    """Grupo de cada esfera: su parte del cuerpo y su lado."""
-    names = [f"{tree.T[i]} {tree.pair(i) >= 0 and i > tree.pair(i)}" for i in range(len(tree))]
+    """Grupo de cada esfera: su parte del cuerpo y su lado. Las cuencas van aparte."""
+    names = [f"{tree.T[i]} {tree.pair(i) >= 0 and i > tree.pair(i)} {tree.V[i] == -1}"
+             for i in range(len(tree))]
     return np.unique(names, return_inverse=True)[1].reshape(-1)
 
 
 def build_skin(s, tree, res, fast=False, clean=False):
     """Vértices, caras y grupos según el acabado elegido."""
     if s.join == 'ADAPTIVE':
-        V, F, own = adaptive.adaptive_mesh(tree, min(s.density, 2) if fast else s.density, s.spans)
+        V, F, own = adaptive.adaptive_mesh(tree, min(s.density, 2) if fast else s.density, s.spans,
+                                           web=s.web)
         return V, F, part_groups(tree)[own[F].min(1)]
     if s.join == 'CUT':
         return mannequin.mannequin_mesh(tree, res, s.blend, s.smooth, s.curve, fast, s.gap)

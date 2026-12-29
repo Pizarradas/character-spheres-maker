@@ -174,6 +174,9 @@ class BSObject(bpy.types.PropertyGroup):
     spans: FloatProperty(
         name="Anillos", default=1, min=.25, max=4, step=5, update=_refresh,
         description="Cantidad de anillos de caras entre una esfera y la siguiente")
+    web: FloatProperty(
+        name="Membrana", default=0, min=0, max=1, step=5, update=_refresh,
+        description="Rellena el pliegue donde se separan las ramas: axilas, ingles y dedos")
     blend: FloatProperty(
         name="Fusión", default=0.6, min=0, max=1.5, update=_refresh,
         description="Cuánto se redondean los encuentros, como axilas e ingles")
@@ -263,6 +266,7 @@ class BSWindow(bpy.types.PropertyGroup):
     silhouette: BoolProperty(default=False)
     shading: StringProperty()
     editing: StringProperty()
+    review: StringProperty()        # [figura, revisión, [[esfera, aviso]]] en JSON
     tool: EnumProperty(name="Herramienta", items=TOOLS)
     help: BoolProperty(name="Ayuda en pantalla", default=True,
                        description="Muestra los controles sobre la vista (H)")

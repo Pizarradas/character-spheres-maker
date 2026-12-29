@@ -19,7 +19,7 @@ KEYMAP = {'Q': 'ADD', 'G': 'MOVE', 'S': 'SCALE', 'F': 'SHAPE', 'R': 'ROTATE',
 
 
 # herramientas que no existen en las figuras de solo esferas
-SHAPING = ('SHAPE', 'VOLUME')
+SHAPING = ('SHAPE',)
 
 
 NAMES = {'ADD': "Añadir", 'MOVE': "Mover", 'SCALE': "Tamaño", 'SHAPE': "Forma",
@@ -27,17 +27,30 @@ NAMES = {'ADD': "Añadir", 'MOVE': "Mover", 'SCALE': "Tamaño", 'SHAPE': "Forma"
 
 
 HELP = {
-    'ADD': ("Arrastra desde una esfera: saca otra", "Arrastra un tramo: inserta una",
-            "Rueda al arrastrar: tamaño"),
+    'ADD': ("Arrastra desde una esfera: saca otra", "Clic o arrastre en un tramo: inserta una",
+            "Mayús: del mismo tamaño · Rueda: tamaño"),
     'MOVE': ("Arrastra una esfera: solo ella", "Arrastra un tramo: toda la rama"),
     'SCALE': ("Arrastra a los lados", "Esfera: solo ella · Tramo: la rama"),
     'SHAPE': ("Arrastra a los lados: ancho", "Arrastra arriba o abajo: alto",
               "Gira la vista para achatar el fondo"),
     'ROTATE': ("Arrastra cualquier parte: gira desde", "su articulación",
-               "Ctrl + arrastrar: desde esa esfera"),
+               "Ctrl + arrastrar: desde esa esfera",
+               "Mayús + arrastrar: sobre su propio eje"),
     'VOLUME': ("Arrastra sobre la figura: abulta", "Ctrl + arrastrar: hunde",
                "Cuanto más arrastras, más grande"),
 }
+
+
+# en las figuras de solo esferas, Volumen solo hunde
+SOCKET = ("Arrastra sobre la figura: abre una cuenca", "Para ojos, boca u orificios",
+          "Cuanto más arrastras, más grande")
+
+
+def tool_help(tool, pure):
+    """Nombre y ayuda de una herramienta según el tipo de figura."""
+    if pure and tool == 'VOLUME':
+        return "Cuenca", SOCKET
+    return NAMES[tool], HELP[tool]
 
 
 COMMON = (("Q G S F R V", "cambiar de herramienta"), ("Clic", "elegir esfera"),
@@ -226,7 +239,7 @@ class BS_OT_edit(bpy.types.Operator):
         self.state = (self.tree.copy(), get_props(ob))
 
     # -- arrastre
-    def _start(self, ob, region, rv, xy, hit, carve=False):
+    def _start(self, ob, region, rv, xy, hit, carve=False, shift=False):
         kind, i, t = hit
         o, d = self._ray(ob, region, rv, xy)
         p = o + d * t
@@ -246,7 +259,7 @@ class BS_OT_edit(bpy.types.Operator):
         self.drag = dict(
             i=i, picked=picked, link=link, xy=Vector(xy), region=region, rv=rv,
             start=tr.copy(), ref=p if self.tool == 'VOLUME' else ref.copy(),
-            carve=carve, size=1.0, moved=False,
+            carve=carve, shift=shift, size=1.0, moved=False,
             grab=self._at_depth(ob, region, rv, xy, p if self.tool == 'VOLUME' else ref))
 
     def _apply(self, ob, xy):
@@ -264,13 +277,18 @@ class BS_OT_edit(bpy.types.Operator):
                 r = (t.R[p] * (1 - f) + t.R[i] * f) * g['size']
                 self.hover = ('NODE', t.insert(i, g['ref'] + delta, r, sym))
             else:
-                r = t.R[i] * 0.8 * g['size']
+                r = t.R[i] * (1 if g['shift'] else .8) * g['size']
                 self.hover = ('NODE', t.add(i, now, r, sym))
         elif self.tool == 'MOVE':
             t.move(i, delta, sym, link)
         elif self.tool == 'VOLUME':
             h = t.host(i)
             r = max(float(np.linalg.norm(delta)), 1e-4)
+            if ob.body_spheres.pure:
+                self.hover = ('NODE', self._socket(t, h, g['ref'], r, sym))
+                self.tree = t
+                rebuild(ob, t, fast=True)
+                return
             # medio enterrado: el centro queda algo por dentro de la superficie
             a, b = (t.C[t.P[h]], t.C[h]) if t.P[h] >= 0 else (t.C[h], t.C[h])
             f = np.clip((g['ref'] - a) @ (b - a) / max((b - a) @ (b - a), 1e-12), 0, 1)
@@ -304,11 +322,26 @@ class BS_OT_edit(bpy.types.Operator):
                         ang = math.atan2(u.x * w.y - u.y * w.x, u.dot(w))
                         view = rv.view_rotation @ Vector((0, 0, 1))
                         ax = ob.matrix_world.inverted().to_3x3() @ view
-                        if not t.rotate(i, ax, ang, sym):
+                        if g['shift']:      # el sentido depende de por qué lado se mire
+                            face = np.array(ax) @ (t.C[g['picked']] - t.C[t.P[i]])
+                            done = t.twist(i, ang if face >= 0 else -ang, sym, g['picked'])
+                        else:
+                            done = t.rotate(i, ax, ang, sym)
+                        if not done:
                             self.msg = ("Con simetría, el eje central solo gira en vista "
                                         "lateral. Pulsa X para desactivarla")
         self.tree = t
         rebuild(ob, t, fast=True)
+
+    @staticmethod
+    def _socket(t, h, ref, r, sym):
+        """Cuenca en la esfera más cercana al punto, abierta hacia fuera."""
+        if t.P[h] >= 0:
+            h = min((h, int(t.P[h])), key=lambda k: np.linalg.norm(ref - t.C[k]) - t.R[k])
+        d = ref - t.C[h]
+        d = d / max(np.linalg.norm(d), 1e-9)
+        r = min(r, .8 * t.R[h])
+        return t.add_volume(h, t.C[h] + d * (t.R[h] - .35 * r), r, sym, -1)
 
     def _end(self, ob):
         g, self.drag = self.drag, None
@@ -349,6 +382,9 @@ class BS_OT_edit(bpy.types.Operator):
                 if g['moved']:
                     self._apply(ob, xy)
             elif event.type == 'LEFTMOUSE' and event.value == 'RELEASE':
+                if not g['moved'] and g['link'] and self.tool == 'ADD':
+                    g['moved'] = True       # un clic en el tramo lo convierte en esfera
+                    self._apply(ob, tuple(g['xy']))
                 if not g['moved']:
                     s.active = g['picked']  # un clic elige
                 self._end(ob)
@@ -395,7 +431,7 @@ class BS_OT_edit(bpy.types.Operator):
             elif event.alt:
                 self._delete(ob, hit, False)
             else:
-                self._start(ob, region, rv, xy, hit, event.ctrl)
+                self._start(ob, region, rv, xy, hit, event.ctrl, event.shift)
         elif event.type == 'DEL':
             if hit:
                 self._delete(ob, hit, True)
@@ -412,7 +448,7 @@ class BS_OT_edit(bpy.types.Operator):
             return {'PASS_THROUGH'}
         elif event.type in KEYMAP:
             if s.pure and KEYMAP[event.type] in SHAPING:
-                self.msg = "Figura de solo esferas: añade una esfera hija en vez de achatar o abultar"
+                self.msg = "Figura de solo esferas: añade una esfera hija en vez de achatar"
             else:
                 w.tool = KEYMAP[event.type]
                 self.msg = ""
@@ -518,7 +554,7 @@ class BS_OT_edit(bpy.types.Operator):
                 text(left + 84 * k, what, 12, (.9, .9, .9, 1))
                 y += 17 * k
             y += 8 * k
-            for line in reversed(HELP[w.tool]):
+            for line in reversed(tool_help(w.tool, ob.body_spheres.pure)[1]):
                 text(left, line, 13, (1, 1, 1, 1))
                 y += 18 * k
             y += 4 * k
@@ -529,7 +565,8 @@ class BS_OT_edit(bpy.types.Operator):
             name = labels.LABELS.get(self.tree.T[i], "")
             if self.tree.V[i]:
                 name = self.tree.N[i] or ("Volumen" if self.tree.V[i] > 0 else "Hundido")
-        text(left, NAMES[w.tool] + sym + (f"  ·  {name}" if name else ""), 18, (1, .8, .2, 1))
+        title = tool_help(w.tool, ob.body_spheres.pure)[0]
+        text(left, title + sym + (f"  ·  {name}" if name else ""), 18, (1, .8, .2, 1))
         blf.disable(f, blf.SHADOW)
 
 

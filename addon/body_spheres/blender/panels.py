@@ -1,9 +1,12 @@
 # SPDX-License-Identifier: MIT
 """Panel de la barra lateral."""
+import json
+
 import bpy
 
 from ..anatomy import labels, proportions
-from .editor import HELP, SHAPING
+from ..core.review import ADVICE
+from .editor import SHAPING, tool_help
 from .figure import head_active, is_spheres
 from .library import library
 from .properties import TOOLS
@@ -91,6 +94,7 @@ class BS_PT_panel(Side, bpy.types.Panel):
                 col = lay.column(align=True)
                 col.prop(s, "density")
                 col.prop(s, "spans")
+                col.prop(s, "web")
 
         if w.editing == ob.name:
             box = lay.box()
@@ -98,10 +102,10 @@ class BS_PT_panel(Side, bpy.types.Panel):
             col.scale_y = 1.2
             for key, *_ in TOOLS:
                 if not (s.pure and key in SHAPING):
-                    col.prop_enum(w, "tool", key)
+                    col.prop_enum(w, "tool", key, text=tool_help(key, s.pure)[0])
             col = box.column(align=True)
             col.scale_y = 0.85
-            for line in HELP[w.tool]:
+            for line in tool_help(w.tool, s.pure)[1]:
                 col.label(text=line)
             row = box.row(align=True)
             row.prop(w, "help", icon='QUESTION')
@@ -136,11 +140,11 @@ class BS_PT_sphere(Child, bpy.types.Panel):
         n = s.nodes[s.active]
         name = labels.LABELS.get(n.tag, "Esfera")
         if n.volume:
-            name = f"{n.label or 'Volumen'} ({name.lower()})"
+            name = f"{n.label or ('Cuenca' if s.pure else 'Volumen')} ({name.lower()})"
         row = lay.row()
         row.label(text=name, icon='SPHERECURVE' if n.volume else 'SPHERE')
         row.operator("body_spheres.delete", text="", icon='TRASH')
-        if n.volume:
+        if n.volume and not s.pure:
             lay.row(align=True).prop(s, "sel_sign", expand=True)
         lay.use_property_split = True
         lay.use_property_decorate = False
@@ -152,10 +156,42 @@ class BS_PT_sphere(Child, bpy.types.Panel):
             lay.operator("body_spheres.round", icon='SPHERE')
         lay.column(align=True).prop(s, "sel_pos")
         if not n.volume:
+            lay.operator("body_spheres.support", icon='CONSTRAINT_BONE')
+            if s.pure:
+                lay.operator("body_spheres.volume_add", text="Abrir cuenca", icon='REMOVE').sign = 'CARVE'
             lay.prop(s, "sel_tag")
             if s.join == 'CUT':
                 lay.row().prop(s, "sel_cut", expand=True)
                 lay.prop(s, "sel_arch")
+
+
+class BS_PT_review(Child, bpy.types.Panel):
+    bl_label = "Revisar"
+
+    def draw(self, context):
+        lay = self.layout
+        ob = context.object
+        s = ob.body_spheres
+        lay.operator("body_spheres.review", icon='VIEWZOOM')
+        if s.active < 0:
+            lay.operator("body_spheres.support", text="Reforzar codos y rodillas", icon='CONSTRAINT_BONE')
+        data = context.window_manager.body_spheres.review
+        name, rev, found = json.loads(data) if data else ("", -1, [])
+        if name != ob.name:
+            return
+        if rev != s.rev:
+            lay.label(text="La figura ha cambiado: revísala otra vez", icon='INFO')
+            return
+        if not found:
+            lay.label(text="Todo en orden", icon='CHECKMARK')
+        for i, key in found[:12]:
+            what, fix = ADVICE[key]
+            col = lay.column(align=True)
+            col.operator("body_spheres.select", text=what, icon='ERROR', depress=i == s.active).index = i
+            if i == s.active:
+                col.label(text=fix)
+        if len(found) > 12:
+            lay.label(text=f"y {len(found) - 12} más")
 
 
 class BS_PT_proportions(Child, bpy.types.Panel):
@@ -195,6 +231,9 @@ class BS_PT_parts(Child, bpy.types.Panel):
         name = labels.LABELS.get(s.nodes[s.active].tag, "Esfera") if ok else ""
         lay.label(text=f"Destino: {name} (esfera elegida)" if ok
                   else "Destino: automático", icon='PIVOT_CURSOR')
+        if s.pure:
+            lay.operator("body_spheres.volume_set", text="Cuencas de ojos y boca",
+                         icon='HIDE_OFF').kind = 'FACE'
         for title, items in BUILTIN:
             col = lay.column(align=True)
             col.label(text=title)
@@ -301,6 +340,7 @@ class BS_PT_skin(Child, bpy.types.Panel):
             col = lay.column(align=True)
             col.prop(s, "density")
             col.prop(s, "spans")
+            col.prop(s, "web")
             return
         col = lay.column(align=True)
         col.prop(s, "resolution")
@@ -318,9 +358,14 @@ class BS_PT_convert(Child, bpy.types.Panel):
     def draw(self, context):
         col = self.layout.column(align=True)
         col.scale_y = 1.3
-        col.operator("body_spheres.convert", icon='MESH_DATA').armature = False
-        col.operator("body_spheres.convert", text="Crear malla con esqueleto",
-                     icon='ARMATURE_DATA').armature = True
+        s = context.object.body_spheres
+        for armature, text, icon in ((False, "Crear malla", 'MESH_DATA'),
+                                     (True, "Crear malla con esqueleto", 'ARMATURE_DATA')):
+            op = col.operator("body_spheres.convert", text=text, icon=icon)
+            op.armature, op.levels = armature, False
+        if s.join == 'ADAPTIVE' and s.density > 1:
+            op = col.operator("body_spheres.convert", text="Crear malla con niveles", icon='MOD_MULTIRES')
+            op.armature, op.levels = False, True
 
 
 class BS_PT_more(Child, bpy.types.Panel):
@@ -343,5 +388,5 @@ def menu(self, context):
                          text="Body Spheres: esfera suelta")
 
 
-CLASSES = (BS_PT_panel, BS_PT_sphere, BS_PT_proportions, BS_PT_parts, BS_PT_volumes,
+CLASSES = (BS_PT_panel, BS_PT_sphere, BS_PT_review, BS_PT_proportions, BS_PT_parts, BS_PT_volumes,
            BS_PT_head, BS_PT_skin, BS_PT_convert, BS_PT_more)

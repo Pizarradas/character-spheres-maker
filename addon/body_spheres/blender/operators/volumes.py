@@ -26,7 +26,7 @@ concreto usa la herramienta Volumen y arrastra sobre la figura"""
         t = load_tree(ob)
         h = t.host(s.active)
         co = t.C[h] - (0, np.linalg.norm(t.shapes()[h][1]) * .85, 0)
-        i = t.add_volume(h, co, t.R[h] * .5, s.symmetry, 1 if self.sign == 'ADD' else -1)
+        i = t.add_volume(h, co, t.R[h] * (.35 if s.pure else .5), s.symmetry, 1 if self.sign == 'ADD' else -1)
         commit(ob, t)
         s.active = i
         return {'FINISHED'}
@@ -44,6 +44,13 @@ class BS_OT_volume_set(Base, bpy.types.Operator):
     def execute(self, context):
         ob = context.object
         t = load_tree(ob)
+        if ob.body_spheres.pure and self.kind == 'FACE':
+            if not volume_layer.add_sockets(t):
+                self.report({'WARNING'}, "La figura necesita esferas de cabeza en el eje central")
+                return {'CANCELLED'}
+            commit(ob, t)
+            ob.body_spheres.active = -1
+            return {'FINISHED'}
         n = (volume_layer.add_muscles(t, ob.body_spheres.vol_amount) if self.kind == 'MUSCLES'
              else volume_layer.add_face(t))
         if not n:

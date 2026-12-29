@@ -43,8 +43,10 @@ En **Piel** eliges el acabado:
 
 | Acabado | Qué hace |
 | --- | --- |
-| Adaptativa | Quads que siguen la estructura. **Densidad** 1 es la caja mínima, 2 la malla facetada y 4 una superficie suave. **Anillos** añade cortes entre esferas |
+| Adaptativa | Quads que siguen la estructura. **Densidad** 1 es la caja mínima, 2 la malla facetada y 4 una superficie suave. **Anillos** añade cortes entre esferas. **Membrana** rellena axilas, ingles y la base de los dedos |
 | Unificada | Una superficie uniforme que funde lo que se toca |
+
+**Cuencas.** Una cuenca hunde la malla y crea bucles a su alrededor: sirve para ojos, boca u orificios. **Piezas > Cuencas de ojos y boca** las coloca todas; con **V** abres una donde quieras. Solo se ven en el acabado Adaptativa.
 
 **Pasar a solo esferas** convierte una figura con formas y volúmenes. Los elimina, así que revisa el resultado. Puedes deshacerlo.
 
@@ -54,12 +56,12 @@ Pulsa **Editar esferas**. Estas teclas funcionan mientras editas.
 
 | Tecla | Herramienta | Cómo se usa |
 | --- | --- | --- |
-| Q | Añadir | Arrastra desde una esfera, o un tramo para insertar |
+| Q | Añadir | Arrastra desde una esfera. Haz clic en un tramo para insertar. Con Mayús, la nueva es del mismo tamaño |
 | G | Mover | Una esfera, o un tramo para llevarte la rama |
 | S | Tamaño | Arrastra a los lados |
 | F | Forma | A los lados, ancho; arriba y abajo, alto. No está en figuras de esferas |
-| R | Rotar | Gira desde la articulación. Con Ctrl, desde esa esfera |
-| V | Volumen | Arrastra sobre la figura. Con Ctrl, excava. No está en figuras de esferas |
+| R | Rotar | Gira desde la articulación. Con Ctrl, desde esa esfera. Con Mayús, sobre su propio eje, como al girar la muñeca |
+| V | Volumen | Arrastra sobre la figura. Con Ctrl, excava. En figuras de esferas se llama **Cuenca** y solo hunde |
 
 | Tecla | Acción |
 | --- | --- |
@@ -70,6 +72,12 @@ Pulsa **Editar esferas**. Estas teclas funcionan mientras editas.
 | Ctrl + Z | Deshacer |
 | H | Ocultar la ayuda |
 | Esc | Terminar |
+
+## Revisar
+
+**Revisar figura** busca lo que daría una malla apretada: ramas que nacen en el mismo sitio, esferas ocultas, ramificaciones muy juntas, codos cerrados sin apoyo o partes que se atraviesan. Pulsa un aviso para ir a su esfera y ver cómo arreglarlo. No corrige nada por su cuenta y no detecta todos los problemas: mira también la piel.
+
+**Reforzar articulación** pone una esfera a cada lado de la elegida. Sin nada elegido, el botón refuerza codos y rodillas. Hazlo antes de doblarlos mucho.
 
 ## Posar
 
@@ -90,6 +98,8 @@ En **Mi cabeza**, elige una malla y pulsa **Colocar cabeza**. Seguirá al cuello
 ## Pasar a malla
 
 **Crear malla** genera un objeto normal y oculta las esferas, que se conservan. **Crear malla con esqueleto** añade además un hueso por tramo y un hueso «Raíz» que mueve toda la figura.
+
+**Crear malla con niveles** aparece con la piel adaptativa y densidad 2 o más. Guarda cada densidad como un nivel del modificador Multirresolución: corriges el volumen en el bajo y esculpes el detalle en el alto.
 
 ## Si va lento
 

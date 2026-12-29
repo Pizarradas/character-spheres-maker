@@ -50,3 +50,28 @@ def test_quick_skin_and_spheres_view(limb):
 def test_bad_edges_detects_a_hole(limb):
     _, faces, _ = clean_skin(limb, 60, .6, 3)
     assert bad_edges(faces[1:]) > 0
+
+
+def test_support_spheres_sit_on_both_sides(limb):
+    line = limb.C[0].copy(), limb.C[1].copy(), limb.C[3].copy()
+    assert limb.support(1, True) == 2
+    assert len(limb) == 9 and limb.is_symmetric()
+    near = [int(limb.P[1]), limb.links_from(1)[0]]
+    for k, (a, b) in zip(near, (line[:2], line[1:])):
+        assert np.linalg.norm(np.cross(limb.C[k] - a, b - a)) < 1e-9
+    assert limb.support(1, True) == 0       # ya están puestas
+
+
+def test_support_needs_a_joint(limb):
+    assert limb.support(0, True) == 0       # la raíz
+    assert limb.support(3, True) == 0       # una punta
+
+
+def test_twist_leaves_the_chosen_sphere_still(limb, lengths):
+    tip = limb.add(3, (1, .4, .2), .1, True)
+    before = limb.copy()
+    assert limb.twist(1, .9, True, 3)
+    assert np.allclose(limb.C[[0, 3]], before.C[[0, 3]])
+    assert np.linalg.norm(limb.C[tip] - before.C[tip]) > .1
+    assert np.allclose(lengths(limb), lengths(before)) and limb.is_symmetric()
+    assert not limb.twist(0, .9, True)

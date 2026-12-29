@@ -16,16 +16,19 @@ from .rotation import FLIP, qarc, qmat
 
 MAX_SPLIT = 5           # divisiones por lado de una caja
 SOFT, FILLET = .05, .08 # pliegues entre ramas: anchura y relleno, en radios
+WEB = .22, .55          # lo que añade la membrana al máximo
+REACH = 1.7             # hasta dónde llega, en radios de la esfera ramificada
 
 
-def adaptive_mesh(tree, density=3, spans=1.0, smooth=1):
+def adaptive_mesh(tree, density=3, spans=1.0, smooth=1, web=0.0):
     """Vértices, quads y esfera a la que pertenece cada vértice.
     `density`: 1 es la jaula; cada nivel multiplica las caras por cuatro.
-    `spans`: cantidad de anillos entre esferas."""
+    `spans`: cantidad de anillos entre esferas.
+    `web`: membrana en axilas, ingles y dedos, de 0 a 1."""
     cage = _Cage(tree, spans)
     V, F, own = np.array(cage.V), np.array(cage.F), np.array(cage.own)
     rank = _rank(tree)
-    near = _Envelope(tree)
+    near = _Envelope(tree, web)
     for _ in range(density - 1):
         V, F, own = _subdivide(V, F, own, rank)
         V = _settle(V, F, own, near, smooth)
@@ -34,6 +37,39 @@ def adaptive_mesh(tree, density=3, spans=1.0, smooth=1):
 
 def _unit(v):
     return v / max(float(np.linalg.norm(v)), 1e-12)
+
+
+class Socket:
+    """Cuenca: un volumen que hunde, abierto hacia fuera desde el centro de su esfera."""
+
+    def __init__(self, t, v, R):
+        h, p = int(t.P[v]), int(t.P[t.P[v]])
+        # si está sobre el tramo, manda la esfera más cercana
+        near = [k for k in (h, p) if k >= 0]
+        self.host = min(near, key=lambda k: np.linalg.norm(t.C[v] - t.C[k]) - R[k])
+        away = t.C[v] - t.C[self.host]
+        self.d = _unit(away) if np.linalg.norm(away) > 1e-9 else np.array([0, -1.0, 0])
+        big = float(R[self.host])
+        self.r = min(float(R[v]), .8 * big)
+        self.rim = float(np.sqrt(big ** 2 - self.r ** 2))
+        self.at = float(np.clip(np.linalg.norm(away), .35 * self.r, self.rim - .1 * self.r))
+        self.center = t.C[self.host] + self.d * self.at
+
+    def inside(self, P):
+        """Cuánto falta para salir de la cuenca por su pared, y hacia dónde."""
+        v = P - self.center
+        v = v - np.maximum(v @ self.d, 0)[:, None] * self.d
+        l = np.maximum(np.linalg.norm(v, axis=1), 1e-9)
+        return self.r - l, -v / l[:, None]
+
+
+def sockets(tree, R):
+    """Cuencas de cada esfera: {esfera: {volumen: Socket}}."""
+    out = {}
+    for v in np.flatnonzero(tree.V == -1):
+        s = Socket(tree, int(v), R)
+        out.setdefault(s.host, {})[int(v)] = s
+    return out
 
 
 def _rank(tree):
@@ -118,6 +154,7 @@ class _Cage:
         self.E = tree.shapes()
         self.R = np.cbrt(np.linalg.det(self.E))
         self.sym = tree.is_symmetric()
+        self.holes = sockets(tree, self.R)
         self.V, self.F, self.own = [], [], []
         for root in np.flatnonzero(tree.P < 0):
             if not tree.V[root]:
@@ -132,8 +169,11 @@ class _Cage:
         self.F.extend((a[k], a[(k + 1) % 4], b[(k + 1) % 4], b[k]) for k in range(4))
 
     def _is_box(self, i):
-        """Cajas: donde se ramifica, en la raíz y donde la cadena se dobla mucho."""
+        """Cajas: donde se ramifica, en la raíz, donde la cadena se dobla mucho y
+        donde hay cuencas."""
         t, kids = self.t, self.t.links_from(i)
+        if i in self.holes:
+            return True
         if t.P[i] < 0 or len(kids) != 1:
             return t.P[i] < 0 or len(kids) > 1
         return _unit(t.direction(i)) @ _unit(t.C[kids[0]] - t.C[i]) < .1
@@ -198,6 +238,17 @@ class _Cage:
         self._bridge(ring, new)
         return new
 
+    def _hole(self, i, k, cell):
+        """Hunde una cara de la caja: borde, pared y fondo de la cuenca."""
+        s = self.holes[i][k]
+        P = np.array([self.V[x] for x in cell]) - self.t.C[i]
+        e = [_unit(p - s.d * (p @ s.d)) for p in P]
+        wall = self._add(k, [s.center + s.r * x for x in e])
+        self._bridge(cell, wall)
+        base = self._add(k, [s.center + s.r * (.7 * x - .7 * s.d) for x in e])
+        self._bridge(wall, base)
+        self.F.append(tuple(base))
+
     # -- cajas
     def _box(self, i, ring, u, E=None):
         t = self.t
@@ -205,13 +256,17 @@ class _Cage:
         central = t.is_central(i)
         dirs = [_unit(t.C[k] - t.C[i]) for k in kids]
         size = [min(self.R[k], self.R[i]) / self.R[i] for k in kids]
+        holes = self.holes.get(i, {})
+        dirs += [s.d for s in holes.values()]
+        size += [s.r / self.R[i] for s in holes.values()]
+        grown = kids + list(holes)
         if ring is not None:
             dirs.append(-u)
             size.append(1.0)
         axes = self._axes(i, kids, u, E)
         half = self.sym and central
         side = [0 if not half or k < 0 or t.is_central(k) else int(np.sign(t.pair(k) - k)) or 1
-                for k in kids + [-1] * (ring is not None)]
+                for k in grown + [-1] * (ring is not None)]
         box, frame, pick = self._layout(np.array(dirs).reshape(-1, 3), axes, half, side)
         P = self._place(box, frame, pick, dirs, size, half)
         ids = np.array(self._add(i, [t.C[i] + self.E[i] @ p for p in P]))
@@ -222,12 +277,15 @@ class _Cage:
             A, B = np.array([self.V[k] for k in ring]), np.array([self.V[k] for k in cell])
             s = min(range(4), key=lambda s: ((A - np.roll(B, -s, 0)) ** 2).sum())
             self._bridge(ring, [int(x) for x in np.roll(cell, -s)])
-        for k, c, s in zip(kids, pick, side):
+        for k, c, s in zip(grown, pick, side):
             if s < 0:
                 continue                        # lo crea su pareja
             cell = [int(x) for x in ids[box.cells[c]]]
             v0, f0 = len(self.V), len(self.F)
-            self._limb(i, k, cell, np.array([self.V[x] for x in cell]))
+            if k in holes:
+                self._hole(i, k, cell)
+            else:
+                self._limb(i, k, cell, np.array([self.V[x] for x in cell]))
             if s > 0:
                 self._mirror(v0, f0, dict(zip(ids.tolist(), ids[box.flip].tolist())))
 
@@ -357,8 +415,9 @@ def _subdivide(V, F, own, rank):
 class _Envelope:
     """Superficie de las esferas y sus tramos, vista desde cada esfera."""
 
-    def __init__(self, tree):
+    def __init__(self, tree, web=0.0):
         t = tree
+        self.web = web
         self.E, self.C = t.shapes(), t.C
         self.R = np.cbrt(np.linalg.det(self.E))
         self.round = bool(np.ptp(t.S, axis=1).max() < 1e-6) if len(t) else True
@@ -369,10 +428,19 @@ class _Envelope:
         for v in np.flatnonzero(t.V > 0):
             if t.V[v] == 1:
                 touch[int(t.P[v])].add((int(v), int(v)))
+        self.fork = {}          # esfera ramificada cuya membrana le toca
         self.near = {}
         for i in range(len(t)):
             ring = [i] + t.links_from(i) + ([int(t.P[i])] if t.P[i] >= 0 else [])
+            self.fork[i] = next((k for k in (i, int(t.P[i])) if k >= 0 and len(t.links_from(k)) > 1), -1)
             self.near[i] = sorted(set().union(*(touch[j] for j in ring))) or [(i, i)]
+        self.wall = {}
+        self.holes = {i: [] for i in range(len(t))}
+        for i, group in sockets(t, self.R).items():
+            for j in [i] + t.links_from(i) + ([int(t.P[i])] if t.P[i] >= 0 else []):
+                self.holes[j] += group.values()
+            for v in group:         # la pared mira las mismas esferas que su borde
+                self.near[v], self.holes[v], self.wall[v] = self.near[i], self.holes[i], i
 
     def nearest(self, V, own):
         """Distancia y dirección de salida en cada vértice. En el pliegue entre dos
@@ -385,14 +453,32 @@ class _Envelope:
             d = np.array([x[0] for x in found])
             n = np.array([x[1] for x in found])
             low = d.min(0)
-            w = np.exp((low - d) / (SOFT * self.R[i]))
+            size = self.R[i] if i not in self.wall else self.R[self.wall[i]]
+            w = np.exp((low - d) / ((SOFT + WEB[0] * self._webbed(V[ids], int(i))) * size))
             m = (w[..., None] * n).sum(0) / w.sum(0)[:, None]
             l = np.linalg.norm(m, axis=1)
-            D[ids] = low - FILLET * self.R[i] * (1 - l)
+            D[ids] = low - (FILLET + WEB[1] * self._webbed(V[ids], int(i))) * size * (1 - l)
             flat = l < .05
             m[flat] = n[np.argmin(d[:, flat], 0), np.flatnonzero(flat)]
             N[ids] = m / np.maximum(np.linalg.norm(m, axis=1), 1e-9)[:, None]
+            if self.holes[int(i)]:
+                c, out = map(np.array, zip(*(s.inside(V[ids]) for s in self.holes[int(i)])))
+                deep = c.max(0)
+                # entre dos ojos hay empate: cuentan los dos o se perdería la simetría
+                m = (out * (c > deep - 1e-6 * size)[:, :, None]).sum(0)
+                m /= np.maximum(np.linalg.norm(m, axis=1), 1e-9)[:, None]
+                cut = deep > D[ids]
+                D[ids[cut]], N[ids[cut]] = deep[cut], m[cut]
         return D, N
+
+    def _webbed(self, P, i):
+        """Fuerza de la membrana en cada punto: entera junto a la ramificación y nula
+        más allá, donde las ramas ya van por separado."""
+        k = self.fork.get(i, -1)
+        if not self.web or k < 0:
+            return np.zeros(len(P))
+        far = np.linalg.norm(P - self.C[k], axis=1) / self.R[k]
+        return self.web * np.clip((REACH - far) / (REACH - 1), 0, 1)
 
     def _segment(self, P, p, i):
         a, b, r1, r2 = self.C[p], self.C[i], self.R[p], self.R[i]

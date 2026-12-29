@@ -60,8 +60,8 @@ class BS_OT_part_add(Base, bpy.types.Operator):
         a = attach.attach(t, i, part, s.symmetry)
         if s.pure:
             if a >= 0:
-                a -= int((t.V[:a] != 0).sum())
-            t = t.only_spheres()
+                a -= int((t.V[:a] > 0).sum())
+            t = t.only_spheres(sockets=True)
         s.active = a
         commit(ob, t)
         s.active = a
@@ -69,7 +69,8 @@ class BS_OT_part_add(Base, bpy.types.Operator):
 
 
 # acabado de la piel que se guarda con la figura
-LOOK = ('pure', 'density', 'spans', 'curve', 'smooth', 'blend', 'gap', 'resolution', 'join', 'show_skin')
+LOOK = ('pure', 'density', 'spans', 'web', 'curve', 'smooth', 'blend', 'gap', 'resolution',
+        'join', 'show_skin')
 
 
 class BS_OT_save(Base, bpy.types.Operator):

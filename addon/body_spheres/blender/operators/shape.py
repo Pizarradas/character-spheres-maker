@@ -5,7 +5,8 @@ import json
 import bpy
 from bpy.props import EnumProperty, IntProperty
 
-from ...anatomy import poses
+from ...anatomy import poses, skeleton
+from ...core import review
 from ..figure import commit, load_tree, set_type
 from .base import TYPE_ITEMS, Base
 
@@ -145,5 +146,47 @@ class BS_OT_delete(Base, bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (BS_OT_type, BS_OT_pose, BS_OT_silhouette, BS_OT_symmetrize, BS_OT_round,
-           BS_OT_select, BS_OT_delete)
+class BS_OT_support(Base, bpy.types.Operator):
+    """Pone una esfera de apoyo a cada lado de la articulación elegida, para que al doblarla
+conserve su grosor. Sin nada elegido, lo hace en codos y rodillas"""
+    bl_idname = "body_spheres.support"
+    bl_label = "Reforzar articulación"
+
+    def execute(self, context):
+        ob = context.object
+        s = ob.body_spheres
+        t = load_tree(ob)
+        if 0 <= s.active < len(t):
+            ids = [t.host(s.active)]
+        else:
+            pivots = skeleton.joints(t)
+            ids = [i for i in range(len(t)) if pivots[i] and t.T[i] in ('arm', 'leg')
+                   and any(t.T[k] == t.T[i] for k in t.links_from(i))]
+            if s.symmetry:
+                ids = [i for i in ids if not -1 < t.pair(i) < i]
+        made = sum(t.support(i, s.symmetry) for i in ids)
+        if not made:
+            self.report({'WARNING'}, "Nada que reforzar: elige una articulación con sitio a los dos lados")
+            return {'CANCELLED'}
+        commit(ob, t)
+        self.report({'INFO'}, "Esferas de apoyo añadidas")
+        return {'FINISHED'}
+
+
+class BS_OT_review(Base, bpy.types.Operator):
+    """Busca lo que dará una malla apretada o plegada y propone cómo arreglarlo"""
+    bl_idname = "body_spheres.review"
+    bl_label = "Revisar figura"
+    bl_options = {'REGISTER'}
+
+    def execute(self, context):
+        ob = context.object
+        found = review.review(load_tree(ob))
+        w = context.window_manager.body_spheres
+        w.review = json.dumps([ob.name, ob.body_spheres.rev, found])
+        self.report({'INFO'}, f"{len(found)} avisos" if found else "Todo en orden")
+        return {'FINISHED'}
+
+
+CLASSES = (BS_OT_type, BS_OT_pose, BS_OT_support, BS_OT_review, BS_OT_silhouette,
+           BS_OT_symmetrize, BS_OT_round, BS_OT_select, BS_OT_delete)

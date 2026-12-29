@@ -1,5 +1,17 @@
 # Historial de cambios
 
+## [0.11.0] - 2026-12-29
+
+Mejoras a partir de tutoriales de ZSpheres. Las fuentes están en `docs/investigacion-zspheres.md`.
+
+- Cuencas para ojos, boca y orificios en las figuras de solo esferas.
+- «Membrana» rellena axilas, ingles y la base de los dedos.
+- «Reforzar articulación» añade esferas de apoyo a los dos lados de un codo o una rodilla.
+- «Revisar figura» avisa de lo que daría una malla apretada y propone el arreglo.
+- «Crear malla con niveles» guarda cada densidad como un nivel de Multirresolución.
+- Al editar: un clic en un tramo inserta una esfera; Mayús crea una hija del mismo tamaño y, al rotar, gira sobre el propio eje.
+- Mujer y Hombre nuevos: palma con base y nudillos, y torso y espalda retocados. Las figuras ya guardadas no cambian.
+
 ## [0.10.1] - 2026-12-29
 
 Corrección de errores.

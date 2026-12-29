@@ -22,6 +22,7 @@ Cada capa solo conoce a las que tiene a su derecha. `tests/test_architecture.py`
 | `links` | Agrupa tramos en cadenas continuas: tronco, brazo, dedo |
 | `spheres` | Vista de esferas, con enlaces o con tramos |
 | `adaptive` | Piel adaptativa: del árbol a una malla de quads |
+| `review` | Avisos sobre la estructura |
 | `field` | Distancia de cada punto a la figura |
 | `surface` | Del campo a una malla cerrada de quads |
 | `pieces` | Reparto en masas y grupos de caras |
@@ -34,7 +35,7 @@ Cada capa solo conoce a las que tiene a su derecha. `tests/test_architecture.py`
 | `labels` | Nombres de las partes |
 | `skeleton` | Recorridos y articulaciones |
 | `proportions` | Tipos de cuerpo y proporciones |
-| `volumes` | Músculos y rostro |
+| `volumes` | Músculos, rostro y cuencas |
 | `poses` | Posturas y apoyo de los pies |
 | `attach` | Colocar y sustituir piezas |
 | `storage` | Piezas y figuras en JSON |
@@ -62,6 +63,8 @@ Es la malla de las figuras de solo esferas. El planteamiento sigue el comportami
 1. **Caja.** La raíz, las ramificaciones y los dobleces cerrados son cajas divididas en celdas. Cada rama recibe la celda que mejor apunta a ella; se elige la caja más sencilla en la que caben todas.
 2. **Barrido.** De cada celda sale un tubo de anillos de cuatro lados. No pone anillos hasta la distancia a la que deja de cruzarse con las ramas vecinas.
 3. **Densidad.** Cada nivel aplica Catmull-Clark y vuelve a apoyar los vértices en las esferas, abriendo las caras que queden plegadas.
+
+**Cuencas.** Son volúmenes que hunden. Ocupan una celda de la caja, como una rama, pero la cara se mete hacia dentro: borde, pared y fondo. **Membrana.** Ensancha y rellena el pliegue junto a la ramificación y se apaga a 1,7 radios de ella, para no unir dedos ni piernas. No cambia el número de caras.
 
 | | B-Mesh | Aquí |
 | --- | --- | --- |
@@ -93,7 +96,9 @@ Es la malla de las figuras de solo esferas. El planteamiento sigue el comportami
 ## Límites conocidos
 
 - En la piel adaptativa, varias ramas muy juntas dejan algunas caras apretadas en la unión.
-- No hay equivalente a las esferas imán ni a las esferas invertidas de ZBrush.
+- No hay equivalente a las esferas imán de ZBrush.
+- Las cuencas solo existen en la piel adaptativa de las figuras de solo esferas, y cada una necesita sitio en su esfera.
+- `review` usa umbrales ajustados con las figuras incluidas: puede callar problemas leves.
 - Las poses predefinidas no cubren cuadrúpedos.
 - No se pueden marcar articulaciones a mano.
 - El esqueleto trata cada mano como una pieza en el acabado de maniquí.
