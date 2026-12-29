@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Cuerpos en dos capas: estructura y volúmenes."""
 from ..anatomy.volumes import add_muscles
 from .mannequins import mannequin

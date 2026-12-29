@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Figuras hechas solo con esferas.
 
 Cada rama es (de dónde nace, parte, esferas). Una esfera es (x, y, z, radio) con

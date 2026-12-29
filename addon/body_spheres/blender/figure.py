@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Paso entre el objeto de Blender y el árbol de esferas."""
 import time
 

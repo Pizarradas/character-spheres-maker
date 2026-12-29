@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Recorridos de cada parte y articulaciones."""
 import numpy as np
 

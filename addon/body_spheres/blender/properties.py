@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Propiedades guardadas en el objeto y en la ventana."""
 import bpy
 import numpy as np

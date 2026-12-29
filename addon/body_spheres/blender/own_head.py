@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Acoplar una cabeza propia al cuello."""
 import bpy
 import numpy as np

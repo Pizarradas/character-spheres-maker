@@ -8,6 +8,7 @@ Vuelta a la base: figuras hechas solo con esferas.
 - Piel adaptativa: malla ligera de quads que sigue la estructura, con densidad y anillos ajustables. Dedos y piernas nunca se funden entre sí.
 - «Esfera suelta» empieza también en este modo.
 - «Pasar a solo esferas» convierte cualquier figura anterior.
+- Licencia MIT.
 - Las figuras con formas y volúmenes siguen disponibles y se abren igual que antes.
 
 ## [0.9.0] - 2026-12-29

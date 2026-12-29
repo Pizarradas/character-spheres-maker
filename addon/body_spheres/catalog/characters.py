@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Personajes estilizados: especie más forma de cuerpo."""
 import numpy as np
 

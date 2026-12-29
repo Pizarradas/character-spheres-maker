@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Vista de esferas y tramos, sin fusionar."""
 import numpy as np
 

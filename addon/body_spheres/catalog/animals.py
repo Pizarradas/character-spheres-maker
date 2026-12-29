@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Animales y criaturas, mirando a -Y y apoyados en el suelo."""
 
 import numpy as np

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Body Spheres: personajes a partir de esferas, dentro de Blender.
 
 Capas, de dentro afuera: `core` (motor), `anatomy` (conocimiento del cuerpo),

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Manos y pies con estructura de ZSpheres."""
 import numpy as np
 

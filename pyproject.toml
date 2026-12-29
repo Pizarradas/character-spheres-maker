@@ -7,7 +7,7 @@ name = "character-spheres-maker"
 version = "0.10.0"
 description = "Personajes a partir de esferas en Blender: estructura, volumen y piel"
 requires-python = ">=3.11"
-license = "GPL-3.0-or-later"
+license = "MIT"
 dependencies = ["numpy"]
 
 [project.optional-dependencies]

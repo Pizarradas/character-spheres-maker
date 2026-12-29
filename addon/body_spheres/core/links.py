@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Agrupa los tramos en cadenas continuas."""
 import numpy as np
 

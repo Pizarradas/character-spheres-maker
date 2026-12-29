@@ -7,7 +7,7 @@ maintainer = "Jose"
 type = "add-on"
 tags = ["Modeling", "Sculpt", "Mesh"]
 blender_version_min = "4.2.0"
-license = ["SPDX:GPL-3.0-or-later"]
+license = ["SPDX:MIT"]
 
 [permissions]
 files = "Guardar y leer tus piezas y figuras"

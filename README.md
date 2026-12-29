@@ -68,4 +68,4 @@ Las tres primeras capas solo usan numpy y funcionan sin Blender. Más detalle en
 
 ## Licencia
 
-[GPL-3.0 o posterior](LICENSE).
+[MIT](LICENSE).

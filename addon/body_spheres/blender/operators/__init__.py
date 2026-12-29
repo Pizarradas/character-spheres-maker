@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Operadores, agrupados por tarea."""
 from . import convert, create, head, pieces, shape, volumes
 

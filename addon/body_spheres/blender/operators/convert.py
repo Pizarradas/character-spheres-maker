@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Convertir en malla y esqueleto."""
 import bmesh
 import bpy

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Alta y baja del complemento en Blender."""
 import bpy
 from bpy.app.handlers import persistent

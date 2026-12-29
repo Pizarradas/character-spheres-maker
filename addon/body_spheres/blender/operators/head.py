@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Cabeza propia."""
 import bpy
 from bpy.props import BoolProperty

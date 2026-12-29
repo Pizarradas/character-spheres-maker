@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Piezas incluidas: manos, pies, cabezas, orejas..."""
 from ..anatomy.attach import extract
 from ..anatomy.labels import FRONT

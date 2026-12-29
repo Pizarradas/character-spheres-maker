@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Piel adaptativa: de las esferas a una malla de quads que sigue su estructura.
 
 1. Jaula. Cada esfera de la que salen varias ramas es una caja; cada rama nace

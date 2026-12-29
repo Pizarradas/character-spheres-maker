@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 """Motor: árbol de esferas y generación de malla. Solo numpy, sin Blender."""
 from .adaptive import adaptive_mesh
 from .mannequin import mannequin_mesh
