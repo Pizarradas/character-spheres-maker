@@ -1,5 +1,31 @@
 # Historial de cambios
 
+## [0.15.0] - 2026-12-30
+
+Repaso a fondo de la piel ligera y de las poses. Las esferas guardadas no cambian; la piel de algunas figuras varía un poco al recalcularse.
+
+**Piel ligera**
+
+- Héroe y Titán ya dan una malla cerrada: dos esferas hermanas en la misma dirección compartían cara.
+- Una figura con simetría sale igual se modele desde la izquierda o desde la derecha, y sea cual sea el orden en que se crearon sus esferas.
+- La cabeza ya no se hunde cuando todas sus ramas salen por el mismo lado.
+- Los ojos y la boca salen redondos, sin rasgarse, en casi todas las figuras.
+- Cada rama sale de una cara con sitio para ella, y todas se reparten a la vez con el mejor ajuste posible: hombros, caderas y colas nacen más limpios.
+- Una esfera que está en el camino de otra ya no se la disputa: la rama la atraviesa y sigue.
+- Menos de la mitad de caras plegadas en las uniones, sin separar la malla de las esferas.
+- Los dos lados de una figura simétrica son exactamente iguales.
+- Mover una esfera una distancia inapreciable ya no puede cambiar la malla de golpe por un empate.
+- Arrastrar esferas responde antes, y a partir de densidad 3 la piel se calcula más deprisa.
+
+**Poses y edición**
+
+- Las poses funcionan igual en figuras modeladas alternando lados. Antes podían llevar un brazo o una pierna al lado contrario.
+- Aplicar una pose dos veces, o después de otra, da siempre el mismo resultado: ya no se tuerce la columna ni se mueven los pies.
+- La columna no se desvía a una esfera lateral del torso. Afectaba a las poses y a los músculos de Héroe, Titán y varios personajes.
+- Los grupos de color y los huesos de una extremidad son todos del mismo lado, aunque se modele alternando lados.
+- Con la simetría desactivada, cambiar el efecto de un volumen ya no cambia el del otro lado.
+- Llevar una rama a la dirección contraria ya la gira de verdad.
+
 ## [0.14.1] - 2026-12-29
 
 - Musa y Titán rediseñados, con proporciones y cortes propios: Musa, bailarina de piernas largas; Titán, forzudo rechoncho con guanteletes. Las figuras guardadas no cambian.

@@ -40,7 +40,11 @@ def qarc(a, b):
     a, b = a / np.linalg.norm(a), b / np.linalg.norm(b)
     q = np.append(1 + a @ b, np.cross(a, b))
     n = np.linalg.norm(q)
-    return q / n if n > 1e-6 else np.array([1.0, 0, 0, 0])
+    if n > 1e-6:
+        return q / n
+    # opuestas: media vuelta sobre un eje perpendicular
+    k = np.eye(3)[np.argmin(np.abs(a))]
+    return qaxis(k - a * (a @ k), np.pi)
 
 
 def qframe(d):

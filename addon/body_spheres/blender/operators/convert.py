@@ -93,7 +93,7 @@ Las esferas se conservan ocultas y puedes crear otra cuando quieras"""
         rig.select_set(True)
         context.view_layer.objects.active = rig
         bpy.ops.object.mode_set(mode='EDIT')
-        bones = {}
+        bones, sides = {}, t.sides()
         for i in t.order():
             p = int(t.P[i])
             if t.V[i]:
@@ -106,7 +106,7 @@ Las esferas se conservan ocultas y puedes crear otra cuando quieras"""
                 continue
             j = t.pair(i)
             base = min(i, j) if j >= 0 else i
-            side = "" if j < 0 else (".L" if t.C[i][0] > t.C[j][0] else ".R")
+            side = "" if j < 0 else (".L" if sides[i] > 0 else ".R")
             b = arm.edit_bones.new(f"{labels.LABELS.get(t.T[i], 'Hueso')}_{base:02d}{side}")
             b.head, b.tail = t.C[p], t.C[i]
             if b.length < 1e-4:

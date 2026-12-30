@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 from body_spheres.core import Tree, bad_edges, clean_skin, skin_mesh, spheres_mesh
+from body_spheres.core.rotation import qarc, qmat
 
 
 @pytest.fixture
@@ -75,3 +76,9 @@ def test_twist_leaves_the_chosen_sphere_still(limb, lengths):
     assert np.linalg.norm(limb.C[tip] - before.C[tip]) > .1
     assert np.allclose(lengths(limb), lengths(before)) and limb.is_symmetric()
     assert not limb.twist(0, .9, True)
+
+
+@pytest.mark.parametrize("a", [(0, 0, 1), (1, 0, 0), (.6, -.8, 0)])
+def test_arc_between_opposite_directions(a):
+    a = np.array(a, float)
+    assert np.allclose(qmat(qarc(a, -a)) @ a, -a)

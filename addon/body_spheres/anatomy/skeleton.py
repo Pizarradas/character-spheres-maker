@@ -15,6 +15,8 @@ def part_runs(t, tag):
         run = [p, i] if p >= 0 else [i]
         while True:
             nxt = [c for c in t.links_from(run[-1]) if t.T[c] == tag]
+            if t.is_central(run[-1]):       # la columna no se desvía a un lado
+                nxt = [c for c in nxt if t.is_central(c)]
             if not nxt:
                 break
             run.append(max(nxt, key=lambda c: (t.is_central(c), round(t.R[c], 6), -c)))

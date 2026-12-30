@@ -149,7 +149,8 @@ def visible_tree(ob, tree):
 
 def part_groups(tree):
     """Grupo de cada esfera: su parte del cuerpo y su lado. Las cuencas van aparte."""
-    names = [f"{tree.T[i]} {tree.pair(i) >= 0 and i > tree.pair(i)} {tree.V[i] == -1}"
+    sides = tree.sides()
+    names = [f"{tree.T[i]} {sides[i] < 0} {tree.V[i] == -1}"
              for i in range(len(tree))]
     return np.unique(names, return_inverse=True)[1].reshape(-1)
 

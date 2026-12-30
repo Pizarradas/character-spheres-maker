@@ -7,7 +7,7 @@ las anteriores."""
 bl_info = {
     "name": "Body Spheres",
     "author": "Jose",
-    "version": (0, 14, 1),
+    "version": (0, 15, 0),
     "blender": (4, 2, 0),
     "location": "Vista 3D > Barra lateral (N) > Body Spheres",
     "description": "Bloquea cuerpos con esferas, piezas y proporciones",

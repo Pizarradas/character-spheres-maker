@@ -2,7 +2,7 @@
 """Posturas predefinidas."""
 import numpy as np
 
-from ..core.rotation import FLIP, qarc, qmat
+from ..core.rotation import FLIP, QFLIP, qarc, qconj, qmat, qmul
 from .skeleton import mid_joint, part_runs
 
 # Direcciones (afuera, atrás, arriba) de cada mitad de brazos y piernas. Al ser
@@ -44,8 +44,29 @@ def _aim(t, i, d):
         t.rotate(i, q[1:], 2 * np.arccos(np.clip(q[0], -1, 1)), False)
 
 
+def _turn(t, i, q):
+    """Gira la rama de i lo que dice el cuaternión q."""
+    q = q if q[0] >= 0 else -q
+    s = np.linalg.norm(q[1:])
+    if s > 1e-9:
+        t.rotate(i, q[1:], 2 * np.arctan2(s, q[0]), False)
+
+
+def _untwist(t):
+    """Deshace lo que una pose anterior giró el tronco. Se lee en la orientación y no en
+    la dirección: un tramo horizontal puede estar girado sobre sí mismo sin que se note."""
+    for i in t.order():
+        if t.P[i] >= 0 and t.is_central(i) and not t.V[i]:
+            q = t.Q[i]          # una esfera central en reposo solo gira hacia delante o atrás
+            a, b = q * (1, 1, 0, 0), q * (0, 0, 1, 1)
+            rest = a if a @ a >= b @ b else b
+            _turn(t, i, qmul(rest / np.linalg.norm(rest), qconj(q)))
+
+
 def _straighten(t):
     """Endereza el tronco en la vista frontal."""
+    if not t.is_symmetric():
+        _untwist(t)
     for i in t.order():
         if t.P[i] >= 0 and t.is_central(i) and not t.V[i]:
             d = t.direction(i)
@@ -64,16 +85,34 @@ def pose(t, name):
     _straighten(t)
     pelvis = next((i for i in range(len(t)) if t.P[i] < 0), 0)
     hips = [i for i in t.links_from(pelvis) if t.T[i] == 'hip']
-    right = lambda i: t.pair(i) >= 0 and i > t.pair(i)
+    sides = t.sides()
     for run in part_runs(t, 'hip') + part_runs(t, 'shoulder'):
         j = run[-1]
         k = t.pair(j)
         if k >= 0 and j < k:
             for a in run[1:]:
                 b = t.pair(a)
+                twin = t.Q[b] * QFLIP       # las dos caderas vuelven a ser reflejo exacto
+                rest = t.Q[a] + twin * (1 if t.Q[a] @ twin >= 0 else -1)
+                rest = rest / np.linalg.norm(rest)
+                _turn(t, a, qmul(rest, qconj(t.Q[a])))
+                _turn(t, b, qmul(rest * QFLIP, qconj(t.Q[b])))
                 d = (t.direction(a) + t.direction(b) * FLIP) / 2
                 _aim(t, a, d)
                 _aim(t, b, d * FLIP)
+    # Todo parte de la pose neutra y se dobla una sola vez desde ella: así el giro de
+    # manos y pies no depende de la pose que hubiera antes.
+    limbs = []
+    for runs, key in ((arms, 'arm'), (legs, 'leg')):
+        for run in runs:
+            second = sides[run[-1]] < 0
+            limb = (run, [np.linalg.norm(t.direction(i)) for i in run[1:]], mid_joint(t, run),
+                    FLIP if second else np.ones(3))
+            feet = [i for i in t.links_from(run[-1]) if t.T[i] == 'foot'] if key == 'leg' else []
+            limbs.append((limb, feet, key, second))
+            _bend(t, limb, POSES['A'][2][key])
+            for i in feet:
+                _flat_foot(t, i, limb[3])
     lean, shoulders = p['spine']
     if lean:
         for h in hips:              # la pelvis bascula: sube el lado que carga
@@ -85,44 +124,39 @@ def pose(t, name):
         for i in range(len(t)):
             if t.T[i] == 'neck' and not t.V[i] and t.T[t.P[i]] != 'neck':
                 t.rotate(i, (0, 1, 0), p['head'], False)
-    soles = []
-    for runs, key in ((arms, 'arm'), (legs, 'leg')):
-        for run in runs:
-            second = right(run[-1])
-            up, down = p.get(key + '2', p[key]) if second else p[key]
-            side = FLIP if second else np.ones(3)
-            L = [np.linalg.norm(t.direction(i)) for i in run[1:]]
-            half = mid_joint(t, run)
-            s = 0
-            for i, l in zip(run[1:], L):
-                d = up if (s + l / 2) / sum(L) < half else down
-                _aim(t, i, np.array(d, float) * side)
-                s += l
-            feet = [i for i in t.links_from(run[-1]) if t.T[i] == 'foot']
-            for i in feet if key == 'leg' else ():      # pies planos al suelo
-                if p.get('lift') and second:
-                    continue        # el pie de atrás va en el aire
-                _flat_foot(t, i, side)
-                soles.append((t.bounds(t.branch(i))[0][2], second, run, i, side, half, L))
+    rest, soles = t.copy(), []
+    for limb, feet, key, second in limbs:
+        _bend(t, limb, p.get(key + '2', p[key]) if second else p[key])
+        for i in feet:              # pies planos al suelo
+            if p.get('lift') and second:
+                continue            # el pie de atrás va en el aire
+            _flat_foot(t, i, limb[3])
+            soles.append((t.bounds(t.branch(i))[0][2], second, limb, i))
     if 'leg2' in p and len(soles) == 2:
-        _plant(t, p['leg2'], *sorted(soles, key=lambda x: x[1]))
+        _plant(t, rest, p['leg2'], *sorted(soles, key=lambda x: x[1]))
     t.C[:, 2] += floor - t.bounds()[0][2]
     return True
 
 
-def _plant(t, dirs, fixed, free):
+def _bend(t, limb, dirs):
+    """Lleva cada mitad de una extremidad a su dirección."""
+    run, L, half, side = limb
+    s = 0
+    for i, l in zip(run[1:], L):
+        _aim(t, i, np.array(dirs[0] if (s + l / 2) / sum(L) < half else dirs[1], float) * side)
+        s += l
+
+
+def _plant(t, rest, dirs, fixed, free):
     """Dobla más o menos la pierna libre hasta que su pie toca el suelo."""
-    _, _, run, ankle, side, half, L = free
+    _, _, limb, ankle = free
+    leg = t.branch(limb[0][1])
     lo, hi = 0.0, 3.0
     for _ in range(18):
         w = (lo + hi) / 2
-        s = 0
-        for i, l in zip(run[1:], L):
-            d = np.array(dirs[0] if (s + l / 2) / sum(L) < half else dirs[1], float)
-            d[1] *= w
-            _aim(t, i, d * side)
-            s += l
-        _flat_foot(t, ankle, side)
+        t.C[leg], t.Q[leg] = rest.C[leg], rest.Q[leg]
+        _bend(t, limb, np.array(dirs, float) * (1, w, 1))
+        _flat_foot(t, ankle, limb[3])
         if t.bounds(t.branch(ankle))[0][2] < fixed[0]:
             lo = w
         else:
@@ -152,18 +186,21 @@ def _flat_foot(t, ankle, side):
     toes = [i for i in t.links_from(ankle)]
     if not toes:
         return
-    tip = max(t.branch(ankle), key=lambda i: np.linalg.norm(t.C[i] - t.C[ankle]))
-    d = t.C[tip] - t.C[ankle]
-    yaw = np.arctan2(d[0] * side[0], -d[1]) - .14
-    for i in toes:
-        t.rotate(i, (0, 0, 1), -yaw * side[0], False)
-    # suela horizontal: talón y punta a la misma altura
-    lows = []
-    for i in t.branch(ankle):
-        e = np.linalg.norm(t.shapes()[i][2])
-        lows.append((t.C[i][1], t.C[i][2] - e, i))
-    heel, toe = max(lows), min(lows)
-    if heel[0] - toe[0] > 1e-6:
-        a = np.arctan2(toe[1] - heel[1], heel[0] - toe[0])
+    foot = t.branch(ankle)
+    tip = max(foot, key=lambda i: np.linalg.norm(t.C[i] - t.C[ankle]))
+    drop = np.linalg.norm(t.shapes()[foot][:, 2], axis=1)
+    for _ in range(8):          # al nivelar cambia algo el giro, y al revés
+        d = t.C[tip] - t.C[ankle]
+        yaw = np.arctan2(d[0] * side[0], -d[1]) - .14
         for i in toes:
-            t.rotate(i, (1, 0, 0), a, False)
+            t.rotate(i, (0, 0, 1), -yaw * side[0], False)
+        # suela horizontal: talón y punta a la misma altura
+        lows = list(zip(t.C[foot][:, 1], t.C[foot][:, 2] - drop))
+        heel, toe = max(lows), min(lows)
+        a = 0.0
+        if heel[0] - toe[0] > 1e-6 * t.R[ankle]:
+            a = np.arctan2(toe[1] - heel[1], heel[0] - toe[0])
+            for i in toes:
+                t.rotate(i, (1, 0, 0), a, False)
+        if abs(yaw) + abs(a) < 1e-9:
+            break

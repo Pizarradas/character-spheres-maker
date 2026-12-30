@@ -2,7 +2,8 @@ import numpy as np
 import pytest
 from body_spheres.anatomy import attach, poses, proportions, skeleton
 from body_spheres.anatomy.volumes import add_muscles
-from body_spheres.catalog import figures, humanoid, mannequins, pieces
+from body_spheres.catalog import characters, figures, humanoid, mannequins, pieces
+from body_spheres.core import Tree
 
 BODIES = {
     "humanoid": humanoid.humanoid,
@@ -50,6 +51,72 @@ def test_poses_keep_lengths_and_floor(body, name, lengths):
     assert poses.pose(body, name)
     assert np.allclose(lengths(body), before)
     assert body.bounds()[0][2] == pytest.approx(floor)
+
+
+def other_side_first(t, seed):
+    """La misma figura, con algunas parejas creadas desde el otro lado."""
+    p, r = np.arange(len(t)), np.random.default_rng(seed)
+    for i in range(len(t)):
+        j = t.pair(i)
+        if j > i and r.random() < .5:
+            p[i], p[j] = j, i
+    new = np.argsort(p)
+    ids = lambda x: [int(new[k]) if k >= 0 else -1 for k in x[p]]
+    return Tree(t.C[p], t.R[p], ids(t.P), ids(t.M), t.S[p], t.Q[p], [t.T[k] for k in p], t.V[p],
+                [t.N[k] for k in p], t.J[p]), p
+
+
+POSED = {**{k: lambda k=k: figures.figure(k) for k in ("WOMAN", "BEAST")},
+         "TITAN": lambda: mannequins.mannequin("TITAN"),
+         **{k: lambda k=k: characters.character(k) for k in ("CROC", "MONKEY")}}
+
+
+@pytest.mark.parametrize("name", poses.POSES)
+@pytest.mark.parametrize("kind", POSED)
+def test_pose_twice_is_the_same(kind, name):
+    t = POSED[kind]()
+    poses.pose(t, name)
+    once = t.C.copy()
+    poses.pose(t, name)
+    assert np.allclose(t.C, once, atol=1e-7)
+    poses.pose(t, "GUARD")
+    poses.pose(t, name)
+    assert np.allclose(t.C, once, atol=1e-7), "depende de la pose anterior"
+
+
+@pytest.mark.parametrize("name", poses.POSES)
+def test_pose_does_not_depend_on_the_side_modelled_first(name):
+    a = figures.figure("WOMAN")
+    b, p = other_side_first(a, 3)
+    poses.pose(a, name)
+    poses.pose(b, name)
+    assert np.allclose(b.C, a.C[p])
+    assert (b.sides() == a.sides()[p]).all()
+
+
+def test_muscles_do_not_depend_on_the_side_modelled_first():
+    a = mannequins.mannequin("HERO")
+    b, _ = other_side_first(a, 1)
+    add_muscles(a)
+    add_muscles(b)
+    assert len(a) == len(b)
+
+
+def test_a_limb_stays_on_its_side():
+    t = Tree([(0, 0, 0)], [.3], [-1], [0])
+    a = t.add(0, (.5, 0, 0), .15, True)
+    b = t.add(t.pair(a), (-.9, 0, 0), .12, True)       # sigue desde el otro lado
+    c = t.add(b, (.2, -.5, 0), .1, True)               # y cruza el centro
+    assert t.sides()[[0, a, t.pair(a), b, c, t.pair(c)]].tolist() == [0, 1, -1, -1, -1, 1]
+
+
+@pytest.mark.parametrize("kind", ["BEAR", "CROC", "RABBIT"])
+def test_the_spine_does_not_turn_aside(kind):
+    t = characters.character(kind)
+    for tag in ("torso", "head"):
+        for run in skeleton.part_runs(t, tag):
+            if t.is_central(run[0]) and t.is_central(run[1]):
+                assert all(t.is_central(i) for i in run)
 
 
 def test_body_types_round_trip():

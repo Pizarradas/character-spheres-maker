@@ -1,9 +1,12 @@
 """Figuras de solo esferas y su malla adaptativa."""
+from itertools import permutations
+
 import numpy as np
 import pytest
 from body_spheres.anatomy import poses, volumes
-from body_spheres.catalog import characters, figures
+from body_spheres.catalog import characters, figures, mannequins
 from body_spheres.core import Tree, adaptive_mesh, bad_edges, chain_mesh
+from body_spheres.core.adaptive import _assign, _Envelope, _in_line
 
 
 def volume(V, F):
@@ -127,3 +130,192 @@ def test_face_sockets_stay_closed(kind):
     V, F, _ = adaptive_mesh(t, 3)
     assert bad_edges(F) == 0 and np.isfinite(V).all()
     assert not t.is_symmetric() or max(np.linalg.norm(V - p, axis=1).min() for p in V * (-1, 1, 1)) < 1e-6
+
+
+# -- calidad de la malla ---------------------------------------------------
+ALL = {**{k: lambda k=k: figures.figure(k) for k in figures.FIGURES},
+       **{k: lambda k=k: mannequins.mannequin(k) for k in mannequins.FIGURES},
+       **{k: lambda k=k: characters.character(k) for k in characters.SPECIES}}
+
+
+def folded(V, F):
+    """Caras con alguna esquina vuelta del revés."""
+    P = V[F]
+    n = np.cross(P[:, 2] - P[:, 0], P[:, 3] - P[:, 1])
+    corners = [(np.cross(P[:, (k + 1) % 4] - P[:, k], P[:, k - 1] - P[:, k]) * n).sum(1) for k in range(4)]
+    return int((np.min(corners, 0) <= 0).sum())
+
+
+def real_volume(t):
+    """Volumen de las esferas y sus tramos. De cada tramo se muestrea lo que no está
+    ya en los anteriores: así el error no depende de lo vacía que esté la caja."""
+    rng, u = np.random.default_rng(0), np.linspace(0, 1, 16)[:, None]
+    balls = [(t.C[p] * (1 - u) + t.C[i] * u, t.R[p] * (1 - u) + t.R[i] * u) for p, i in t.segments()]
+
+    def inside(P, k):
+        c, r = balls[k]
+        return (((P[:, None] - c) ** 2).sum(2) < (r ** 2).T).any(1)
+    total = 0.0
+    for k, (c, r) in enumerate(balls):
+        lo, hi = (c - r).min(0), (c + r).max(0)
+        P = rng.uniform(lo, hi, (3000, 3))
+        P = P[inside(P, k)]
+        for j in range(k):
+            P = P[~inside(P, j)]
+        total += len(P) / 3000 * float(np.prod(hi - lo))
+    return total
+
+
+def random_tree(seed):
+    r = np.random.default_rng(seed)
+    t = Tree([(0, 0, 0)], [.3], [-1], [0])
+    for _ in range(r.integers(3, 22)):
+        p = int(r.integers(len(t)))
+        if t.V[p]:
+            continue
+        d = r.normal(size=3)
+        d /= np.linalg.norm(d)
+        size = t.R[p] * r.uniform(.5, 1.1)
+        co = t.C[p] + d * r.uniform(.6, 3) * (t.R[p] + size) * .6
+        if r.random() < .35 and t.is_central(p):
+            co[0] = 0
+        t.add(p, co, size, True)
+        if r.random() < .15:
+            t.add_volume(p, t.C[p] + d * t.R[p] * .9, .3 * t.R[p], True, -1)
+    return t
+
+
+def shuffled(t, seed=1):
+    """La misma figura con las esferas guardadas en otro orden."""
+    p = np.r_[0, 1 + np.random.default_rng(seed).permutation(len(t) - 1)]
+    new = np.argsort(p)
+    ids = lambda x: [int(new[k]) if k >= 0 else -1 for k in x[p]]
+    return Tree(t.C[p], t.R[p], ids(t.P), ids(t.M), t.S[p], t.Q[p], [t.T[k] for k in p], t.V[p],
+                [t.N[k] for k in p], t.J[p])
+
+
+@pytest.mark.parametrize("kind", ALL)
+def test_few_folded_faces(kind):
+    V, F, _ = adaptive_mesh(ALL[kind](), 3)
+    assert bad_edges(F) == 0
+    assert folded(V, F) < .015 * len(F)
+
+
+@pytest.mark.parametrize("kind", ALL)
+def test_skin_does_not_leave_the_spheres(kind):
+    """Abrir pliegues no puede deformar la figura: ni hundir el torso ni cerrar la boca."""
+    t = ALL[kind]()
+    V, _, own = adaptive_mesh(t, 3)
+    near = _Envelope(t)
+    far = np.abs(near.nearest(V, own)[0]) / near.size[own]
+    assert np.percentile(far, 99) < .06 and (far > .1).mean() < .01
+
+
+@pytest.mark.parametrize("kind", ALL)
+def test_skin_keeps_the_volume(kind):
+    """Sin cuencas la caja es más sencilla: ninguna cara puede hundirse en la esfera."""
+    t = ALL[kind]().only_spheres()
+    V, F, _ = adaptive_mesh(t, 3)
+    assert .92 < volume(V, F) / real_volume(t) < 1.06
+
+
+def uncovered(t, V, F):
+    """Parte de la superficie de las esferas que no tiene malla cerca."""
+    rng, X, size = np.random.default_rng(0), [], []
+    for p, i in t.segments():
+        u = rng.random((150, 1))
+        d = rng.normal(size=(150, 3))
+        d /= np.linalg.norm(d, axis=1)[:, None]
+        r = t.R[p] * (1 - u) + t.R[i] * u
+        X.append(t.C[p] * (1 - u) + t.C[i] * u + d * r)
+        size.append(r[:, 0])
+    X, size = np.concatenate(X), np.concatenate(size)
+    out = np.full(len(X), np.inf)
+    for p, i in t.segments():
+        for u in np.linspace(0, 1, 12):
+            c, r = t.C[p] * (1 - u) + t.C[i] * u, t.R[p] * (1 - u) + t.R[i] * u
+            out = np.minimum(out, np.linalg.norm(X - c, axis=1) - r)
+    on = out > -.01 * size
+    X, size = X[on], size[on]
+    P = V[F]
+    M = np.concatenate([P.mean(1), V, *((P[:, k] + P[:, k - 1]) / 2 for k in range(4))])
+    far = np.array([np.sqrt(((M - x) ** 2).sum(1).min()) for x in X])
+    return float((size ** 2 * (far > .25 * size)).sum() / (size ** 2).sum())
+
+
+@pytest.mark.parametrize("kind", ["HUMAN", "HEROINE", "MUSE", "CROC", "OCTOPUS"])
+def test_skin_covers_the_spheres(kind):
+    """El volumen no lo ve: una muesca en la cola apenas lo cambia."""
+    t = ALL[kind]().only_spheres()
+    V, F, _ = adaptive_mesh(t, 3)
+    assert uncovered(t, V, F) < .01
+
+
+def test_branches_get_the_best_cells():
+    rng = np.random.default_rng(0)
+    for _ in range(200):
+        n = int(rng.integers(1, 5))
+        cost = rng.random((n, int(rng.integers(n, 7)))).round(1)
+        pick, total = _assign(cost)
+        assert len(set(pick)) == n
+        assert total == pytest.approx(min(sum(cost[k, c] for k, c in enumerate(p))
+                                          for p in permutations(range(cost.shape[1]), n)))
+
+
+def test_a_branch_through_its_sister_goes_on_from_it():
+    t = Tree([(0, 0, 0)], [.3], [-1], [0])
+    a = t.add(0, (.3, 0, 0), .3, True)
+    b = t.add(0, (.8, 0, 0), .2, True)
+    c = t.add(0, (.3, 0, -.9), .2, True)
+    s = _in_line(t)
+    assert s.P[b] == a and s.P[t.pair(b)] == t.pair(a)
+    assert s.P[c] == 0 and s.is_symmetric() and t.P[b] == 0
+
+
+def test_random_trees_close_and_are_symmetric():
+    for seed in range(60):
+        t = random_tree(seed)
+        V, F, _ = adaptive_mesh(t, 2)
+        assert bad_edges(F) == 0 and np.isfinite(V).all(), seed
+        assert max(np.linalg.norm(V - p, axis=1).min() for p in V * (-1, 1, 1)) < 1e-9, seed
+
+
+def test_rounding_does_not_choose_the_mesh():
+    """Entre dos celdas igual de buenas no puede decidir el último decimal."""
+    rng = np.random.default_rng(0)
+    for seed in range(25):
+        t = random_tree(seed)
+        V, F, _ = adaptive_mesh(t, 1)
+        t.C += rng.normal(size=t.C.shape) * 1e-13
+        W, G, _ = adaptive_mesh(t, 1)
+        assert np.array_equal(F, G) and np.allclose(V, W, atol=1e-6), seed
+
+
+@pytest.mark.parametrize("kind", ["WOMAN", "OCTOPUS", "HERO"])
+def test_order_of_creation_does_not_matter(kind):
+    t = ALL[kind]()
+    (V, F, _), (W, G, _) = adaptive_mesh(t, 2), adaptive_mesh(shuffled(t), 2)
+    assert len(F) == len(G)
+    assert max(np.linalg.norm(W - p, axis=1).min() for p in V) < 1e-6
+
+
+def test_both_sides_build_the_same():
+    """Modelar desde la izquierda da la misma malla que desde la derecha."""
+    def build(s):
+        t = Tree([(0, 0, 0)], [.3], [-1], [0])
+        t.add(0, (0, 0, .9), .2, True)
+        for x, z in ((.7, -.3), (.25, -.9)):
+            t.add(t.add(0, (s * x, 0, z), .15, True), (s * x * 1.5, 0, z * 1.7), .1, True)
+        return adaptive_mesh(t, 3)
+    (V, F, _), (W, G, _) = build(1), build(-1)
+    assert np.array_equal(F, G) and np.allclose(V, W)
+
+
+def test_sisters_in_the_same_direction():
+    """Dos ramas del mismo lado hacia el mismo sitio ocupan caras distintas."""
+    t = Tree([(0, 0, 0)], [.3], [-1], [0])
+    t.add(0, (0, 0, .9), .2, True)
+    t.add(0, (0, 0, -.9), .2, True)
+    t.add(0, (.2, 0, 0), .3, True)
+    t.add(0, (.6, 0, 0), .2, True)
+    assert bad_edges(adaptive_mesh(t, 2)[1]) == 0

@@ -94,6 +94,18 @@ class Tree:
     def is_central(self, i):
         return int(self.M[i]) == i
 
+    def sides(self):
+        """Lado de cada esfera: 1 (+X), -1 o 0 si es central. Se decide donde nace la
+        extremidad y lo hereda toda ella: no depende de qué lado se modeló primero, ni
+        cambia si una pose la cruza al otro."""
+        out = np.zeros(len(self), int)
+        for i in self.order():
+            j, p = self.pair(i), int(self.P[i])
+            if j >= 0:
+                first = (self.C[i][0], -i) > (self.C[j][0], -j)
+                out[i] = out[p] if p >= 0 and out[p] else 1 if first else -1
+        return out
+
     def direction(self, i):
         """Dirección del tramo que llega a i (o el que sale, en la raíz)."""
         if self.P[i] >= 0:

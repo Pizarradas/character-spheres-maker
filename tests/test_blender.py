@@ -30,6 +30,16 @@ def test_structure_pose_and_views(ops):
     assert len(ob.data.vertices) not in (0, spheres)
 
 
+def test_sign_of_a_volume_respects_the_symmetry(ops):
+    ops.figure(kind="WOMAN")
+    s = active().body_spheres
+    s.active = next(i for i, n in enumerate(s.nodes) if n.volume and n.mirror not in (-1, i))
+    twin = s.nodes[s.active].mirror
+    s.symmetry = False
+    s.sel_sign = 'PART'
+    assert s.nodes[s.active].volume == 2 and s.nodes[twin].volume == -1
+
+
 def test_sliders_and_pieces(ops):
     ops.figure(kind="MAN")
     s = active().body_spheres

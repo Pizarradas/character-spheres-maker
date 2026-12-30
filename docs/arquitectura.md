@@ -60,9 +60,9 @@ Casi todo son tablas de medidas: `figures`, `animals`, `mannequins`, `characters
 
 Es la malla de quads que sigue la estructura. El planteamiento parte del algoritmo académico B-Mesh (Ji, Liu y Wang, 2010). El código es propio.
 
-1. **Caja.** La raíz, las ramificaciones y los dobleces cerrados son cajas divididas en celdas. Cada rama recibe la celda que mejor apunta a ella; se elige la caja más sencilla en la que caben todas.
+1. **Caja.** La raíz, las ramificaciones y los dobleces cerrados son cajas divididas en celdas. Cada rama recibe la celda que mejor apunta a ella. Se elige la caja más sencilla que cumple tres cosas: las ramas se desvían poco, cada celda rodea a su rama (si un lado pasa por el eje, la piel cae del revés) y las caras libres cubren el resto de la esfera (si una sola tapa media cabeza, se hunde). Una rama que atraviesa a una hermana sale de ella; eso solo vale para la jaula, el árbol no cambia. De cada par simétrico se construye la rama del lado +X, sin mirar cuál se creó antes.
 2. **Barrido.** De cada celda sale un tubo de anillos de cuatro lados. No pone anillos hasta la distancia a la que deja de cruzarse con las ramas vecinas.
-3. **Densidad.** Cada nivel aplica Catmull-Clark y vuelve a apoyar los vértices en las esferas, abriendo las caras que queden plegadas.
+3. **Densidad.** Cada nivel aplica Catmull-Clark y vuelve a apoyar los vértices en las esferas, abriendo las caras que queden plegadas. Donde no caben todos los vértices, los de esa zona quedan sueltos: se mueven en bloque y pueden separarse de las esferas hasta un 3 % del radio. Un último repaso trata solo las caras que siguen del revés, con holgura de hasta un 12 % en el primer nivel y un 5 % en los siguientes. El borde de las cuencas se suelta la mitad, porque ahí el filo es la forma.
 
 **Cuencas.** Son volúmenes que hunden. Ocupan una celda de la caja, como una rama, pero la cara se mete hacia dentro: borde, pared y fondo. **Relleno.** Ensancha y rellena el pliegue junto a la ramificación y se apaga a 1,7 radios de ella, para no unir dedos ni piernas. No cambia el número de caras.
 
@@ -87,6 +87,8 @@ Es la malla de quads que sigue la estructura. El planteamiento parte del algorit
 
 `skeleton.joints` deduce las articulaciones en figuras con dos brazos y dos piernas. Codo y rodilla son el punto más fino del centro de la extremidad. En el resto de figuras articulan todas las esferas que tienen continuación. `skeleton.handle` traduce «tiro de aquí» en «gira desde esta articulación».
 
+El **lado** de una esfera lo da `Tree.sides`: se decide donde nace la extremidad y lo hereda toda ella. No se debe deducir del orden de los índices, que depende de qué lado se modeló primero.
+
 ## Decisiones
 
 - **Todo se crea con esferas redondas.** Es lo que hace que cualquier figura se edite igual. Las formas achatadas solo se conservan para abrir archivos antiguos.
@@ -98,6 +100,7 @@ Es la malla de quads que sigue la estructura. El planteamiento parte del algorit
 
 ## Límites conocidos
 
+- El orden de creación aún mueve las juntas del maniquí, menos de una celda de la rejilla.
 - En la piel ligera, varias ramas muy juntas dejan algunas caras apretadas en la unión.
 - Las cuencas solo existen en las figuras de solo esferas, y en la piel ligera cada una necesita sitio en su esfera.
 - `review` usa umbrales ajustados con las figuras incluidas: puede callar problemas leves.

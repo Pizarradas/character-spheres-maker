@@ -110,7 +110,7 @@ def _g_sign(self):
 
 def _s_sign(self, v):
     def fn(t, i, sym):
-        for k in (i, t.pair(i)):
+        for k in (i, t.pair(i) if sym else -1):
             if k >= 0 and t.V[k]:
                 t.V[k] = (1, -1, 2)[v]
     _edit(self, fn)

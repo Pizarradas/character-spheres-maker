@@ -8,6 +8,7 @@
 
 Un vértice solo mira las esferas vecinas en el árbol, no las que tenga cerca en
 el espacio: dos dedos o dos muslos juntos nunca se funden."""
+import heapq
 import itertools
 
 import numpy as np
@@ -18,6 +19,21 @@ MAX_SPLIT = 5           # divisiones por lado de una caja
 SOFT, FILLET = .05, .08 # pliegues entre ramas: anchura y relleno, en radios
 WEB = .22, .55          # lo que añade el relleno al máximo
 REACH = 1.7             # hasta dónde llega, en radios de la esfera ramificada
+CORNER, TURN = .3, .2   # por debajo, una cara cuenta como plegada: esquina y giro
+OPEN = 30, 12           # intentos de abrir pliegues: primer nivel y siguientes
+RIM = 1.1               # hasta dónde llega el borde de una cuenca, en radios de ella
+EDGE = .5               # cuánto se abre un pliegue en ese borde
+SLACK = .03             # lo que puede separarse un vértice suelto, en radios
+HARD = 2                # lo que pesa de más una cara vuelta del revés
+LAST = 25               # pasadas del último repaso, solo en esas caras
+WIDE = .12, .05         # y lo que se separan sus vértices: primer nivel y siguientes
+STALL = 5               # intentos seguidos sin mejorar antes de dejarlo
+LINE = .25              # a qué distancia del eje se da por atravesada, en radios
+SPREAD = 2              # lo que penaliza no llegar a COVER
+FIT = .5                # lo que penaliza una celda más estrecha que su rama
+EPS = 1e-7              # desempata sin que decida el redondeo
+COVER = .5              # lo mínimo que han de cubrir las caras libres de una caja
+BLUR = 4                # pasadas que reparten el empuje de una zona suelta
 
 
 def adaptive_mesh(tree, density=3, spans=1.0, smooth=1, web=0.0):
@@ -29,9 +45,14 @@ def adaptive_mesh(tree, density=3, spans=1.0, smooth=1, web=0.0):
     V, F, own = np.array(cage.V), np.array(cage.F), np.array(cage.own)
     rank = _rank(tree)
     near = _Envelope(tree, web)
+    loose, levels = np.zeros(len(V)), []
+    twin = cage.twins()
     for _ in range(density - 1):
-        V, F, own = _subdivide(V, F, own, rank)
-        V = _settle(V, F, own, near, smooth)
+        V, F, own, spread, twin = _subdivide(V, F, own, rank, twin)
+        levels.append(_Level(F, spread))
+        V, loose = _settle(V, own, near, smooth, spread(loose), levels)
+        if twin is not None:        # los redondeos no deben separar los dos lados
+            V, loose = (V + V[twin] * FLIP) / 2, (loose + loose[twin]) / 2
     return V, F, own
 
 
@@ -55,13 +76,6 @@ class Socket:
         self.at = float(np.clip(np.linalg.norm(away), .35 * self.r, self.rim - .1 * self.r))
         self.center = t.C[self.host] + self.d * self.at
 
-    def inside(self, P):
-        """Cuánto falta para salir de la cuenca por su pared, y hacia dónde."""
-        v = P - self.center
-        v = v - np.maximum(v @ self.d, 0)[:, None] * self.d
-        l = np.maximum(np.linalg.norm(v, axis=1), 1e-9)
-        return self.r - l, -v / l[:, None]
-
 
 def sockets(tree, R):
     """Cuencas de cada esfera: {esfera: {volumen: Socket}}."""
@@ -83,6 +97,34 @@ def _rank(tree):
 
 
 # -- jaula ---------------------------------------------------------------
+def _in_line(tree):
+    """Copia en la que una rama que atraviesa a una hermana sale de ella. Si las dos
+    salieran del mismo sitio en paralelo, sus celdas quedarían una encima de otra."""
+    t = tree.copy()
+    todo = [int(r) for r in np.flatnonzero(t.P < 0)]
+    while todo:
+        p = todo.pop()
+        kids = t.links_from(p)
+        new = {}
+        for b in kids:
+            to = t.C[b] - t.C[p]
+            far = float(np.linalg.norm(to))
+            best = 0.0
+            for a in kids:
+                # una central no puede salir de una lateral: ¿de cuál de las dos?
+                if a == b or t.is_central(b) and not t.is_central(a):
+                    continue
+                co = t.C[a] - t.C[p]
+                along = float(co @ to) / max(far, 1e-9)
+                off = np.sqrt(max(float(co @ co) - along ** 2, 0))
+                if best < along < far - LINE * t.R[b] and off < LINE * t.R[a]:
+                    best, new[b] = along, a
+        for b, a in new.items():
+            t.P[b] = a
+        todo.extend(t.links_from(p))
+    return t
+
+
 class _Box:
     """Caja dividida en celdas. Sus caras se numeran mirando desde fuera."""
     cache = {}
@@ -118,47 +160,71 @@ class _Box:
         self.flip = np.array([ids[(n[0] - a, b, c)] for a, b, c in ids])
         key = {tuple(sorted(q)): k for k, q in enumerate(cells)}
         self.cell_flip = np.array([key[tuple(sorted(self.flip[q]))] for q in cells])
-        a = self.cells.ravel()
-        b = np.roll(self.cells, -1, 1).ravel()
-        self.edges = np.concatenate([a, b]), np.concatenate([b, a])
+        # media de los vecinos de cada vértice, como matriz
+        near = np.zeros((len(grid), len(grid)))
+        near[self.cells, np.roll(self.cells, -1, 1)] = 1
+        near = np.maximum(near, near.T)
+        self.mean = near / near.sum(1)[:, None]
+
+
+_LAYOUTS = {}
 
 
 def _assign(cost):
-    """Reparte ramas (filas) entre celdas (columnas) sin repetir."""
-    n = len(cost)
-    pick = [-1] * n
-    for k in np.argsort(-np.sort(cost, 1)[:, 0]):
-        free = cost[k].copy()
-        free[[c for c in pick if c >= 0]] = np.inf
-        pick[k] = int(np.argmin(free))
-    for _ in range(8):
-        better = False
-        for a, b in itertools.combinations(range(n), 2):
-            if cost[a, pick[b]] + cost[b, pick[a]] < cost[a, pick[a]] + cost[b, pick[b]] - 1e-9:
-                pick[a], pick[b] = pick[b], pick[a]
-                better = True
-        for k in range(n):
-            free = cost[k].copy()
-            free[[c for j, c in enumerate(pick) if j != k]] = np.inf
-            c = int(np.argmin(free))
-            if free[c] < cost[k, pick[k]] - 1e-9:
-                pick[k], better = c, True
-        if not better:
-            break
-    return pick, float(cost[np.arange(n), pick].sum())
+    """Reparte ramas (filas) entre celdas (columnas) sin repetir y con el menor coste
+    total: método húngaro, una rama cada vez."""
+    n, m = cost.shape
+    pick = cost.argmin(1)
+    if len(set(pick.tolist())) < n:         # dos quieren la misma: hay que repartir
+        u, v = np.zeros(n + 1), np.zeros(m + 1)
+        row = np.full(m + 1, n)             # rama de cada celda; n es ninguna
+        for i in range(n):
+            row[m], j = i, m
+            low, back = np.full(m, np.inf), np.full(m, m)
+            done = np.zeros(m + 1, bool)
+            while row[j] < n:
+                done[j] = True
+                free = ~done[:m]
+                now = cost[row[j]] - u[row[j]] - v[:m]
+                better = free & (now < low)
+                low[better], back[better] = now[better], j
+                k = int(np.argmin(np.where(free, low, np.inf)))
+                step = low[k]
+                u[row[done]] += step
+                v[done] -= step
+                low[free] -= step
+                j = k
+            while j != m:                   # deshace el camino
+                row[j], j = row[back[j]], back[j]
+            row[m] = n
+        cells = np.flatnonzero(row[:m] < n)
+        pick[row[cells]] = cells
+    return pick.tolist(), float(cost[np.arange(n), pick].sum())
 
 
 class _Cage:
     def __init__(self, tree, spans):
-        self.t, self.spans = tree, max(spans, 1e-3)
+        self.t, self.spans = _in_line(tree), max(spans, 1e-3)
         self.E = tree.shapes()
         self.R = np.cbrt(np.linalg.det(self.E))
         self.sym = tree.is_symmetric()
         self.holes = sockets(tree, self.R)
         self.V, self.F, self.own = [], [], []
+        self.twin = {}          # vértice creado y su reflejo
         for root in np.flatnonzero(tree.P < 0):
             if not tree.V[root]:
                 self._box(int(root), None, None)
+
+    def twins(self):
+        """Reflejo de cada vértice, o None si la figura no es simétrica."""
+        if not self.sym or len(self.twin) < len(self.V):
+            return None
+        return np.array([self.twin[k] for k in range(len(self.V))])
+
+    def _follow(self, old, new):
+        """Un anillo central se refleja en sí mismo igual que el anterior."""
+        if all(self.twin.get(k) in old for k in old):
+            self.twin.update({b: new[old.index(self.twin[a])] for a, b in zip(old, new)})
 
     def _add(self, i, points):
         self.V.extend(points)
@@ -236,6 +302,7 @@ class _Cage:
     def _ring(self, i, c, dirs, M, ring):
         new = self._add(i, [c + M @ e for e in dirs])
         self._bridge(ring, new)
+        self._follow(ring, new)
         return new
 
     def _hole(self, i, k, cell):
@@ -245,18 +312,21 @@ class _Cage:
         e = [_unit(p - s.d * (p @ s.d)) for p in P]
         wall = self._add(k, [s.center + s.r * x for x in e])
         self._bridge(cell, wall)
+        self._follow(cell, wall)
         base = self._add(k, [s.center + s.r * (.7 * x - .7 * s.d) for x in e])
         self._bridge(wall, base)
+        self._follow(wall, base)
         self.F.append(tuple(base))
 
     # -- cajas
     def _box(self, i, ring, u, E=None):
         t = self.t
-        kids = t.links_from(i)
+        kids = self._sorted(t.links_from(i))
         central = t.is_central(i)
         dirs = [_unit(t.C[k] - t.C[i]) for k in kids]
         size = [min(self.R[k], self.R[i]) / self.R[i] for k in kids]
         holes = self.holes.get(i, {})
+        holes = {k: holes[k] for k in self._sorted(holes)}
         dirs += [s.d for s in holes.values()]
         size += [s.r / self.R[i] for s in holes.values()]
         grown = kids + list(holes)
@@ -265,11 +335,24 @@ class _Cage:
             size.append(1.0)
         axes = self._axes(i, kids, u, E)
         half = self.sym and central
-        side = [0 if not half or k < 0 or t.is_central(k) else int(np.sign(t.pair(k) - k)) or 1
-                for k in grown + [-1] * (ring is not None)]
-        box, frame, pick = self._layout(np.array(dirs).reshape(-1, 3), axes, half, side)
-        P = self._place(box, frame, pick, dirs, size, half)
+        # de cada par se construye la rama del lado +X; la otra sale por reflejo
+        side = [0 if not half or t.is_central(k) else 1 if self._leads(k) else -1 for k in grown]
+        twin = [grown.index(t.pair(k)) if s < 0 else -1 for k, s in zip(grown, side)]
+        if ring is not None:
+            side.append(0)
+            twin.append(-1)
+        dirs = np.array(dirs).reshape(-1, 3)
+        # al arrastrar una esfera casi todas las cajas siguen igual: se recuerdan
+        key = (dirs.tobytes(), tuple(map(float, size)), tuple((f.tobytes(), x) for f, x in axes),
+               half, tuple(side))
+        if key not in _LAYOUTS:
+            if len(_LAYOUTS) >= 2000:
+                _LAYOUTS.clear()
+            _LAYOUTS[key] = self._layout(dirs, size, axes, half, side, twin)
+        box, pick, P = _LAYOUTS[key]
         ids = np.array(self._add(i, [t.C[i] + self.E[i] @ p for p in P]))
+        if half:
+            self.twin.update(zip(ids.tolist(), ids[box.flip].tolist()))
         used = set(pick)
         self.F.extend(tuple(ids[q]) for k, q in enumerate(box.cells) if k not in used)
         if ring is not None:
@@ -292,10 +375,21 @@ class _Cage:
     def _mirror(self, v0, f0, shared):
         """Repite al otro lado lo creado desde v0 y f0."""
         v1, M = len(self.V), self.t.M
+        self.twin.update({k: k - v0 + v1 for k in range(v0, v1)})
+        self.twin.update({k - v0 + v1: k for k in range(v0, v1)})
         move = lambda x: shared[x] if x < v0 else x - v0 + v1
         self.V.extend([v * FLIP for v in self.V[v0:v1]])
         self.own.extend([int(M[k]) for k in self.own[v0:v1]])
         self.F.extend([tuple(move(x) for x in f[::-1]) for f in self.F[f0:]])
+
+    def _leads(self, k):
+        """¿Es k la esfera de su par que está en el lado +X?"""
+        j = self.t.pair(k)
+        return (self.t.C[k][0], -k) > (self.t.C[j][0], -j)
+
+    def _sorted(self, ids):
+        """Orden que depende de la forma y no de cuándo se creó cada esfera."""
+        return sorted(ids, key=lambda k: (-self.R[k], *self.t.C[k] * FLIP))
 
     def _axes(self, i, kids, u, E):
         """Orientaciones que se prueban para la caja, con su penalización."""
@@ -317,73 +411,144 @@ class _Cage:
         return [(np.array([np.cos(a) * x + np.sin(a) * y, np.cos(a) * y - np.sin(a) * x, z]),
                  .05 * abs(a)) for a in np.radians((0, 15, -15, 30, -30, 45))]
 
-    def _layout(self, dirs, axes, half, side):
-        """Caja más sencilla en la que cada rama tiene una celda en su dirección."""
-        best = None
+    def _layout(self, dirs, size, axes, half, side, twin):
+        """Caja más sencilla en la que cada rama tiene una celda en su dirección y las
+        celdas libres cubren el resto de la esfera. Con sus ramas y sus vértices."""
         top = MAX_SPLIT if len(dirs) > 5 else 3
-        for n in itertools.product(range(1, top + 1), repeat=3):
-            size = 2 * (n[0] * n[1] + n[1] * n[2] + n[0] * n[2])
-            price = .012 * size
-            if size < len(dirs) or best and price >= best[0]:
-                continue
-            box = _Box(n)
-            x = box.centers[:, 0]
-            for frame, extra in axes:
-                cost = 1 - dirs @ frame.T @ box.centers.T
-                if half:
-                    for k, s in enumerate(side):
-                        cost[k, (np.abs(x) > 1e-9) if s == 0 else (x * s < 1e-9)] = 50
-                    keep = [k for k, s in enumerate(side) if s >= 0]
-                    # cada par ocupa dos celdas simétricas: basta repartir un lado
-                    part, total = _assign(cost[keep])
-                    pick = [0] * len(side)
-                    for k, c in zip(keep, part):
-                        pick[k] = c
-                    for k, s in enumerate(side):
-                        if s < 0:
-                            twin = [j for j in keep if side[j] > 0 and
-                                    np.allclose(dirs[j] * FLIP, dirs[k], atol=1e-4)]
-                            pick[k] = int(box.cell_flip[pick[twin[0]]])
-                else:
-                    pick, total = _assign(cost) if len(dirs) else ([], 0.0)
-                total += price + extra
-                if best is None or total < best[0]:
-                    best = total, box, frame, pick
-        return best[1:]
+        # De mejor a peor: cada caja espera con lo menos que puede costar, y solo se
+        # sigue calculando la que va en cabeza. La primera que llega entera es la mejor.
+        queue = []
+        for k, n in enumerate(itertools.product(range(1, top + 1), repeat=3)):
+            cells = 2 * (n[0] * n[1] + n[1] * n[2] + n[0] * n[2])
+            if cells >= len(dirs):
+                queue += [(.012 * cells + extra + EPS * (len(axes) * k + j), k, j, n, None)
+                          for j, (_, extra) in enumerate(axes)]
+        heapq.heapify(queue)
+        # hasta dónde puede abrirse el borde de cada celda sin chocar con otra rama
+        gap = np.arccos(np.clip(dirs @ dirs.T, -1, 1))
+        np.fill_diagonal(gap, np.pi)
+        wide = np.minimum(np.arcsin(np.minimum(size, .82)),
+                          np.maximum(.56 * gap.min(1, initial=np.pi), .12))
+        while True:
+            total, k, j, n, found = heapq.heappop(queue)
+            box, frame = _Box(n), axes[j][0]
+            if found is None:
+                pick, cost = self._share(box, 1 - dirs @ frame.T @ box.centers.T, half, side, twin)
+                total, found = total + cost, (pick,)
+            elif len(found) == 1:       # las celdas con rama ya dicen si caben
+                P, free = self._place(box, frame, found[0], dirs, wide, half)
+                total += FIT * self._squeezed(box, found[0], P, dirs, size)
+                found = found[0], P, free
+            elif len(found) == 3:
+                pick, P, free = found
+                P = self._relax(box, P, free, half)
+                total += SPREAD * max(COVER - self._covers(box, pick, P), 0)
+                found = pick, P
+            else:
+                return box, *found
+            heapq.heappush(queue, (total, k, j, n, found))
 
-    def _place(self, box, frame, pick, dirs, size, half):
-        """Direcciones de los vértices de la caja: las celdas con rama se centran en
-        ella y el resto se reparte entre medias."""
+    @staticmethod
+    def _share(box, cost, half, side, twin):
+        """Celda de cada rama y lo que se desvían en total."""
+        cost = cost + EPS * np.outer(1 + np.arange(len(cost)), np.arange(cost.shape[1]))
+        if not half:
+            return _assign(cost) if len(cost) else ([], 0.0)
+        x = box.centers[:, 0]
+        for k, s in enumerate(side):
+            cost[k, (np.abs(x) > 1e-9) if s == 0 else (x * s < 1e-9)] = 50
+        keep = [k for k, s in enumerate(side) if s >= 0]
+        # cada par ocupa dos celdas simétricas: se reparte un lado, que cuenta doble para
+        # pesar lo mismo que en una caja sin simetría
+        twice = np.array([1 + (side[k] > 0) for k in keep]).reshape(-1, 1)
+        part, total = _assign(cost[keep] * twice) if keep else ([], 0.0)
+        pick = [0] * len(side)
+        for k, c in zip(keep, part):
+            pick[k] = c
+        for k, s in enumerate(side):
+            if s < 0:
+                pick[k] = int(box.cell_flip[pick[twin[k]]])
+        return pick, total
+
+    @staticmethod
+    def _covers(box, pick, P):
+        """Lo bien que mira hacia fuera la peor celda libre: 1 si es pequeña; cerca de 0
+        si ha de tapar media esfera, y al apoyarla se hundiría."""
+        free = np.setdiff1d(np.arange(len(box.cells)), pick)
+        if not len(free):
+            return 1.0
+        q = P[box.cells[free]]
+        n = _cross(q[:, 2] - q[:, 0], q[:, 3] - q[:, 1])
+        out = np.einsum('ij,ij->i', q.mean(1), n) / np.maximum(_length(n), 1e-9)
+        return float(out.min())
+
+    @staticmethod
+    def _squeezed(box, pick, P, dirs, size):
+        """Lo que les falta a las celdas para rodear a sus ramas: 0 si caben; 1 por cada
+        una con un lado que pasa por su eje, desde donde la piel puede caer al revés."""
+        if not len(pick):
+            return 0.0
+        q = P[box.cells[pick]]
+        room = np.full(len(pick), np.inf)
+        for k in range(4):
+            n = _cross(q[:, k], q[:, (k + 1) % 4])
+            n /= np.maximum(_length(n), 1e-9)[:, None]
+            room = np.minimum(room, np.einsum('ij,ij->i', n, dirs))
+        need = np.minimum(size, .82) / np.sqrt(2)
+        return float(np.clip(1 - room / need, 0, 2).sum())
+
+    @staticmethod
+    def _place(box, frame, pick, dirs, wide, half):
+        """Direcciones de los vértices de la caja, con las celdas de las ramas centradas
+        en ellas, y cuáles quedan libres."""
         P = box.dirs @ frame
-        goal, weight = np.zeros_like(P), np.zeros(len(P))
-        for k, (c, d) in enumerate(zip(pick, dirs)):
-            gap = min([np.arccos(np.clip(d @ o, -1, 1)) for j, o in enumerate(dirs) if j != k],
-                      default=np.pi)
-            a = min(np.arcsin(min(size[k], .82)), max(.56 * gap, .12))
-            q = box.cells[c]
-            e = P[q] @ qmat(qarc(P[q].mean(0), d)).T
-            e = e - np.outer(e @ d, d)
-            e /= np.maximum(np.linalg.norm(e, axis=1), 1e-9)[:, None]
-            goal[q] += np.cos(a) * d + np.sin(a) * e
-            weight[q] += 1
-        fixed = weight > 0
-        home = P.copy()
-        P[fixed] = goal[fixed]
-        a, b = box.edges
-        deg = np.bincount(a, minlength=len(P))[:, None]
-        for _ in range(40):
-            P /= np.maximum(np.linalg.norm(P, axis=1), 1e-9)[:, None]
-            m = np.stack([np.bincount(a, P[b, k], len(P)) for k in range(3)], 1)
-            P[~fixed] = 2 * home[~fixed] + (m / deg)[~fixed]
-        P /= np.maximum(np.linalg.norm(P, axis=1), 1e-9)[:, None]
-        if half:
-            P = (P + P[box.flip] * FLIP) / 2
-        return P
+        if not len(pick):
+            return P, np.ones(len(P), bool)
+        cells = box.cells[pick]
+        q = P[cells]
+        m = q.mean(1)
+        m /= np.maximum(_length(m), 1e-12)[:, None]
+        # giro que lleva el centro de cada celda a su rama, aplicado a sus esquinas
+        c = np.einsum('ij,ij->i', m, dirs)
+        axis = _cross(m, dirs)
+        back = c < -1 + 1e-6
+        for k in np.flatnonzero(back):      # al contrario: media vuelta
+            q[k] = q[k] @ qmat(qarc(m[k], dirs[k])).T
+            c[k], axis[k] = 1, 0
+        axis = np.repeat(axis[:, None], 4, 1)
+        e = (q * c[:, None, None] + _cross(axis, q)
+             + axis * (np.einsum('ijk,ijk->ij', axis, q) / (1 + c)[:, None])[..., None])
+        d = dirs[:, None]
+        e -= np.einsum('ijk,ik->ij', e, dirs)[..., None] * d
+        e /= np.maximum(_length(e), 1e-9)[..., None]
+        goal = np.cos(wide)[:, None, None] * d + np.sin(wide)[:, None, None] * e
+        acc = np.zeros_like(P)
+        np.add.at(acc, cells.ravel(), goal.reshape(-1, 3))
+        free = np.ones(len(P), bool)
+        free[cells.ravel()] = False
+        P[~free] = acc[~free]
+        P /= np.maximum(_length(P), 1e-9)[:, None]
+        return (P + P[box.flip] * FLIP) / 2 if half else P, free
+
+    @staticmethod
+    def _relax(box, P, free, half):
+        """Reparte los vértices libres entre los de las ramas."""
+        if free.any():
+            P = P.copy()
+            mean = box.mean[free]
+            base, link = 2 * P[free] + mean[:, ~free] @ P[~free], mean[:, free]
+            Q = P[free]
+            for _ in range(40):
+                Q = base + link @ Q
+                Q /= np.sqrt((Q * Q).sum(1))[:, None]
+            P[free] = Q
+        return (P + P[box.flip] * FLIP) / 2 if half else P
 
 
 # -- densidad ------------------------------------------------------------
-def _subdivide(V, F, own, rank):
-    """Un paso de Catmull-Clark en una malla cerrada de quads."""
+def _subdivide(V, F, own, rank, twin=None):
+    """Un paso de Catmull-Clark en una malla cerrada de quads. Devuelve también cómo
+    repartir un dato de los vértices de antes entre los nuevos, y sus reflejos."""
     n, m = len(V), len(F)
     a, b = F.ravel(), np.roll(F, -1, 1).ravel()
     key = np.minimum(a, b) * n + np.maximum(a, b)
@@ -409,11 +574,22 @@ def _subdivide(V, F, own, rank):
         o = own[ids]
         return np.take_along_axis(o, np.argmax(rank[o], 1)[:, None], 1)[:, 0]
     own = np.concatenate([own, deepest(F), deepest(np.stack([e0, e1], 1))])
-    return np.concatenate([vpoint, face, epoint]), G, own
+
+    def spread(x):
+        return np.concatenate([x, x[F].mean(1), (x[e0] + x[e1]) / 2])
+    if twin is not None:
+        t0, t1 = twin[e0], twin[e1]
+        order = np.lexsort(np.sort(F, 1).T)
+        mirror = np.empty(m, int)
+        mirror[order] = np.lexsort(np.sort(twin[F], 1).T)
+        twin = np.concatenate([twin, n + mirror, n + m + np.searchsorted(
+            edge, np.minimum(t0, t1) * n + np.maximum(t0, t1))])
+    return np.concatenate([vpoint, face, epoint]), G, own, spread, twin
 
 
 class _Envelope:
     """Superficie de las esferas y sus tramos, vista desde cada esfera."""
+    CHUNK = 40_000          # vértices por tanda: acota la memoria en densidades altas
 
     def __init__(self, tree, web=0.0):
         t = tree
@@ -421,127 +597,281 @@ class _Envelope:
         self.E, self.C = t.shapes(), t.C
         self.R = np.cbrt(np.linalg.det(self.E))
         self.round = bool(np.ptp(t.S, axis=1).max() < 1e-6) if len(t) else True
-        touch = {i: set() for i in range(len(t))}
+        n = len(t)
+        kids = [t.links_from(i) for i in range(n)]
+        ids, touch, pairs = {}, [set() for _ in range(n)], []
+        for p, i in t.segments() + [(int(v), int(v)) for v in np.flatnonzero(t.V == 1)] + [
+                (i, i) for i in range(n)]:
+            ids[p, i] = len(pairs)
+            pairs.append((p, i))
         for p, i in t.segments():
-            touch[p].add((p, i))
-            touch[i].add((p, i))
-        for v in np.flatnonzero(t.V > 0):
-            if t.V[v] == 1:
-                touch[int(t.P[v])].add((int(v), int(v)))
-        self.fork = {}          # esfera ramificada cuyo relleno le toca
-        self.near = {}
-        for i in range(len(t)):
-            ring = [i] + t.links_from(i) + ([int(t.P[i])] if t.P[i] >= 0 else [])
-            self.fork[i] = next((k for k in (i, int(t.P[i])) if k >= 0 and len(t.links_from(k)) > 1), -1)
-            self.near[i] = sorted(set().union(*(touch[j] for j in ring))) or [(i, i)]
-        self.wall = {}
-        self.holes = {i: [] for i in range(len(t))}
+            touch[p].add(ids[p, i])
+            touch[i].add(ids[p, i])
+        for v in np.flatnonzero(t.V == 1):
+            touch[int(t.P[v])].add(ids[int(v), int(v)])
+        around = [[i] + kids[i] + ([int(t.P[i])] if t.P[i] >= 0 else []) for i in range(n)]
+        near = [sorted(set().union(*(touch[j] for j in around[i]))) or [ids[i, i]] for i in range(n)]
+        holes, found = [[] for _ in range(n)], []
+        size = self.R.copy()
+        # esfera ramificada cuyo relleno le toca
+        fork = [next((k for k in (i, int(t.P[i])) if k >= 0 and len(kids[k]) > 1), -1)
+                for i in range(n)]
         for i, group in sockets(t, self.R).items():
-            for j in [i] + t.links_from(i) + ([int(t.P[i])] if t.P[i] >= 0 else []):
-                self.holes[j] += group.values()
+            for j in around[i]:
+                holes[j] += range(len(found), len(found) + len(group))
+            found += group.values()
             for v in group:         # la pared mira las mismas esferas que su borde
-                self.near[v], self.holes[v], self.wall[v] = self.near[i], self.holes[i], i
+                near[v], holes[v], size[v] = near[i], holes[i], self.R[i]
+        self.size, self.fork = size, np.array(fork, int)
+        self.pairs = np.array(pairs, int).reshape(-1, 2)
+        self.near, self.holes = _Lists(near), _Lists(holes)
+        self.hole = [np.array([getattr(s, k) for s in found]) for k in ('center', 'd', 'r')]
 
     def nearest(self, V, own):
         """Distancia y dirección de salida en cada vértice. En el pliegue entre dos
         ramas las direcciones se mezclan y la superficie sube un poco: ahí la malla
         pasa de una a otra sin arrugarse."""
         D, N = np.empty(len(V)), np.empty_like(V)
-        for i in np.unique(own):
-            ids = np.flatnonzero(own == i)
-            found = [self._segment(V[ids], p, k) for p, k in self.near[int(i)]]
-            d = np.array([x[0] for x in found])
-            n = np.array([x[1] for x in found])
-            low = d.min(0)
-            size = self.R[i] if i not in self.wall else self.R[self.wall[i]]
-            w = np.exp((low - d) / ((SOFT + WEB[0] * self._webbed(V[ids], int(i))) * size))
-            m = (w[..., None] * n).sum(0) / w.sum(0)[:, None]
-            l = np.linalg.norm(m, axis=1)
-            D[ids] = low - (FILLET + WEB[1] * self._webbed(V[ids], int(i))) * size * (1 - l)
-            flat = l < .05
-            m[flat] = n[np.argmin(d[:, flat], 0), np.flatnonzero(flat)]
-            N[ids] = m / np.maximum(np.linalg.norm(m, axis=1), 1e-9)[:, None]
-            if self.holes[int(i)]:
-                c, out = map(np.array, zip(*(s.inside(V[ids]) for s in self.holes[int(i)])))
-                deep = c.max(0)
-                # entre dos ojos hay empate: cuentan los dos o se perdería la simetría
-                m = (out * (c > deep - 1e-6 * size)[:, :, None]).sum(0)
-                m /= np.maximum(np.linalg.norm(m, axis=1), 1e-9)[:, None]
-                cut = deep > D[ids]
-                D[ids[cut]], N[ids[cut]] = deep[cut], m[cut]
+        for k in range(0, len(V), self.CHUNK):
+            part = slice(k, k + self.CHUNK)
+            D[part], N[part] = self._nearest(V[part], own[part])
         return D, N
 
-    def _webbed(self, P, i):
+    def _nearest(self, V, own):
+        at, seg, first = self.near.expand(own)      # cada vértice con cada tramo que mira
+        d, n = self._segment(V[at], *self.pairs[seg].T)
+        low = np.minimum.reduceat(d, first)
+        size, web = self.size[own], self._webbed(V, own)
+        w = np.exp((low[at] - d) / ((SOFT + WEB[0] * web) * size)[at])
+        m = _sums(n * w[:, None], first) / np.add.reduceat(w, first)[:, None]
+        l = _length(m)
+        D = low - (FILLET + WEB[1] * web) * size * (1 - l)
+        flat = l < .05
+        if flat.any():              # direcciones opuestas: manda la primera más cercana
+            hit = np.flatnonzero(d == low[at])
+            m[flat] = n[hit[np.searchsorted(at[hit], np.flatnonzero(flat))]]
+            l = _length(m)
+        N = m / np.maximum(l, 1e-9)[:, None]
+        some = np.flatnonzero(self.holes.count[own])
+        if len(some):
+            at, h, first = self.holes.expand(own[some])
+            c, out = _socket_depth(V[some[at]], *(x[h] for x in self.hole))
+            deep = np.maximum.reduceat(c, first)
+            # entre dos ojos hay empate: cuentan los dos o se perdería la simetría
+            tie = c > (deep - 1e-6 * size[some])[at]
+            m = _sums(out * tie[:, None], first)
+            m /= np.maximum(_length(m), 1e-9)[:, None]
+            cut = deep > D[some]
+            D[some[cut]], N[some[cut]] = deep[cut], m[cut]
+        return D, N
+
+    def by_socket(self, V, own):
+        """Vértices dentro o al borde de una cuenca."""
+        out = np.zeros(len(V), bool)
+        some = np.flatnonzero(self.holes.count[own])
+        if len(some):
+            at, h, first = self.holes.expand(own[some])
+            c, _, r = self.hole
+            far = _length(V[some[at]] - c[h]) / r[h]
+            out[some] = np.minimum.reduceat(far, first) < RIM
+        return out
+
+    def _webbed(self, P, own):
         """Fuerza del relleno en cada punto: entera junto a la ramificación y nula
         más allá, donde las ramas ya van por separado."""
-        k = self.fork.get(i, -1)
-        if not self.web or k < 0:
+        k = self.fork[own]
+        if not self.web:
             return np.zeros(len(P))
-        far = np.linalg.norm(P - self.C[k], axis=1) / self.R[k]
-        return self.web * np.clip((REACH - far) / (REACH - 1), 0, 1)
+        far = _length(P - self.C[k]) / self.R[k]
+        return np.where(k < 0, 0, self.web * np.clip((REACH - far) / (REACH - 1), 0, 1))
 
     def _segment(self, P, p, i):
-        a, b, r1, r2 = self.C[p], self.C[i], self.R[p], self.R[i]
-        L = float(np.linalg.norm(b - a))
-        if L <= abs(r1 - r2) + 1e-9:
-            s = np.full(len(P), 0.0 if r1 >= r2 else 1.0)
-        else:
-            u = (b - a) / L
-            y = (P - a) @ u
-            x = np.sqrt(np.maximum(((P - a) ** 2).sum(1) - y * y, 0))
-            k = (r1 - r2) / L
-            s = np.clip((y - x * k / np.sqrt(1 - k * k)) / L, 0, 1)
-        v = P - (a + s[:, None] * (b - a))
-        l = np.maximum(np.linalg.norm(v, axis=1), 1e-9)
+        """Distancia y salida de cada punto respecto a su tramo p→i."""
+        r1, r2, v = self.R[p], self.R[i], P - self.C[p]
+        ba = self.C[i] - self.C[p]
+        L = _length(ba)
+        inside = L <= np.abs(r1 - r2) + 1e-9 * np.maximum(r1, r2)     # una esfera tapa a la otra
+        far = np.where(inside, 1, L)
+        y = np.einsum('ij,ij->i', v, ba) / far
+        x = np.sqrt(np.maximum(np.einsum('ij,ij->i', v, v) - y * y, 0))
+        k = np.where(inside, 0, (r1 - r2) / far)
+        s = np.where(inside, r1 < r2, np.clip((y - x * k / np.sqrt(1 - k * k)) / far, 0, 1))
+        v = v - s[:, None] * ba
+        l = np.maximum(_length(v), 1e-9 * np.maximum(r1, r2))
         if self.round:
             return l - (r1 + (r2 - r1) * s), v / l[:, None]
         E = self.E[p] + s[:, None, None] * (self.E[i] - self.E[p])
         w = np.linalg.solve(E, v[..., None])[..., 0]
-        k = np.maximum(np.linalg.norm(w, axis=1), 1e-9)
+        k = np.maximum(_length(w), 1e-9)
         n = np.linalg.solve(E, w[..., None])[..., 0]
-        g = np.linalg.norm(n, axis=1)
+        g = np.maximum(_length(n), 1e-300)
         # distancia de primer orden, corregida con la radial lejos de la superficie
         return np.where(k > 1, (k - 1) * k / g, (k - 1) / k * l), n / g[:, None]
 
 
-def _settle(V, F, own, near, smooth, rounds=4, repair=12):
-    """Apoya la malla en las esferas y reparte los vértices sobre ellas. Donde una
-    cara queda plegada, primero la abre."""
-    a = np.concatenate([F.ravel(), np.roll(F, -1, 1).ravel()])
-    b = np.concatenate([np.roll(F, -1, 1).ravel(), F.ravel()])
-    deg = np.bincount(a, minlength=len(V))[:, None]
+class _Lists:
+    """Listas de distinto largo, una por esfera, para recorrerlas sin bucles."""
 
-    def pull(V):
-        return np.stack([np.bincount(a, V[b, k], len(V)) for k in range(3)], 1) / deg - V
+    def __init__(self, lists):
+        self.count = np.array([len(x) for x in lists], int)
+        self.start = np.cumsum(self.count) - self.count
+        self.flat = np.array([k for x in lists for k in x], int)
 
-    def folded(V, n):
+    def expand(self, own):
+        """Posición en `own`, elemento de su lista y dónde empieza cada tanda."""
+        count = self.count[own]
+        first = np.cumsum(count) - count
+        at = np.repeat(np.arange(len(own)), count)
+        return at, self.flat[self.start[own][at] + np.arange(len(at)) - first[at]], first
+
+
+def _length(v):
+    return np.sqrt(np.einsum('...j,...j->...', v, v))
+
+
+def _sums(x, first):
+    return np.add.reduceat(x, first, axis=0)
+
+
+def _socket_depth(P, center, d, r):
+    """Cuánto falta para salir de la cuenca por su pared, y hacia dónde."""
+    v = P - center
+    v = v - np.maximum(np.einsum('ij,ij->i', v, d), 0)[:, None] * d
+    l = np.maximum(_length(v), 1e-9 * r)
+    return r - l, -v / l[:, None]
+
+
+class _Level:
+    """Vecindad y forma de las caras de la malla en un nivel de densidad."""
+
+    def __init__(self, F, spread):
+        self.F, self.spread = F, spread
+        after, n = np.roll(F, -1, 1).ravel(), int(F.max()) + 1
+        self.a = np.concatenate([F.ravel(), after])
+        self.b = np.concatenate([after, F.ravel()])
+        self.n, self.deg = n, np.bincount(self.a, minlength=n)
+
+    def mean(self, x):
+        """Media de los vecinos de cada vértice."""
+        if x.ndim == 1:
+            return np.bincount(self.a, x[self.b], self.n) / self.deg
+        return np.stack([self.mean(x[:, k]) for k in range(x.shape[1])], 1)
+
+    def folded(self, V):
+        """De 0 a 1, lo plegada que está cada cara: con una esquina hundida o girada
+        respecto a las de alrededor."""
+        F = self.F
         P = V[F]
-        m = n[F].sum(1)
-        bad = np.zeros(len(F), bool)
-        for k in range(4):
-            c = np.cross(P[:, (k + 1) % 4] - P[:, k], P[:, k - 1] - P[:, k])
-            size = np.linalg.norm(c, axis=1) * np.linalg.norm(m, axis=1)
-            bad |= (c * m).sum(1) < .05 * size
-        w = np.zeros(len(V))
-        w[F[bad].ravel()] = 1
-        return w
-    for step in range(rounds + repair):
-        d, n = near.nearest(V, own)
-        V = V - d[:, None] * n
-        g = pull(V)
-        flat = .5 * (g - (g * n).sum(1)[:, None] * n)
-        if step < rounds:
-            V = V + flat
-            continue
-        w = folded(V, n)
-        if not w.any():
-            break
-        for _ in range(2):          # abre también lo que rodea al pliegue
-            w = np.maximum(w, np.bincount(a, w[b], len(V)) / deg[:, 0])
-        V = V + w[:, None] * (.9 * g)
-    d, n = near.nearest(V, own)
-    V = V - d[:, None] * n
+        N = _cross(P[:, 2] - P[:, 0], P[:, 3] - P[:, 1])
+        N /= np.maximum(_length(N), 1e-300)[:, None]
+        e = np.roll(P, -1, 1) - P
+        L = np.sqrt(np.einsum('ijk,ijk->ij', e, e))
+        corner = np.min([np.einsum('ij,ij->i', _cross(e[:, k], -e[:, k - 1]), N)
+                         / np.maximum(L[:, k] * L[:, k - 1], 1e-300) for k in range(4)], 0)
+        M = np.stack([np.bincount(F.ravel(), np.repeat(N[:, k], 4), self.n) for k in range(3)], 1)
+        M /= np.maximum(_length(M), 1e-300)[:, None]
+        turn = np.einsum('ijk,ik->ij', M[F], N).min(1)
+        return np.clip(np.maximum(1 - corner / CORNER, 1 - turn / TURN), 0, 1)
+
+
+def _cross(a, b):
+    out = np.empty(np.broadcast_shapes(a.shape, b.shape))
+    x, y, z = a[..., 0], a[..., 1], a[..., 2]
+    u, v, w = b[..., 0], b[..., 1], b[..., 2]
+    out[..., 0], out[..., 1], out[..., 2] = y * w - z * v, z * u - x * w, x * v - y * u
+    return out
+
+
+def _settle(V, own, near, smooth, loose, levels, rounds=4):
+    """Apoya la malla en las esferas y reparte los vértices sobre ellas.
+
+    Donde no caben todos, la malla se pliega. Esos vértices quedan sueltos (`loose`, de
+    0 a 1): en vez de apoyarse uno a uno se mueven en bloque con los de alrededor, y así
+    la zona conserva su volumen sin volver a plegarse. Los niveles siguientes lo heredan."""
+    mesh = levels[-1]
+
+    def block(D):
+        """Desplazamiento suavizado en la malla gruesa, para que abarque lo mismo en
+        todos los niveles, y repartido después en la fina."""
+        base = levels[0]
+        D = D[:base.n]
+        for _ in range(BLUR):
+            D = base.mean(D)
+        for level in levels[1:]:
+            D = level.spread(D)
+        return D
+
+    def lay(V, loose, only=None):
+        D, N = np.zeros_like(V), np.zeros_like(V)
+        ids = slice(None) if only is None else only
+        d, N[ids] = near.nearest(V[ids], own[ids])
+        D[ids] = -d[:, None] * N[ids]
+        if loose.any():
+            D += loose[:, None] * (block(D) - D)
+            # suelto, pero sin separarse de las esferas más de lo que se nota
+            U = V[ids] + D[ids]
+            d, n = near.nearest(U, own[ids])
+            room = SLACK * near.size[own[ids]] * loose[ids]
+            D[ids] -= (d - np.clip(d, -room, room))[:, None] * n
+        return V + D, N
+    for _ in range(rounds):
+        V, N = lay(V, loose)
+        g = mesh.mean(V) - V
+        V = V + .5 * (g - ((1 - loose) * np.einsum('ij,ij->i', g, N))[:, None] * N)
+    V, _ = lay(V, loose)
     for _ in range(smooth):
-        V = V + .5 * pull(V)
-        V = V - .5 * pull(V)
-    return V
+        V = V + .5 * (mesh.mean(V) - V)
+        V = V - .5 * (mesh.mean(V) - V)
+    rim = near.by_socket(V, own)    # ahí el filo es la forma: se deja como está
+    best, since = np.inf, 0
+    kept, fewest = (V, loose), np.inf
+    for _ in range(OPEN[0] if len(levels) == 1 else OPEN[1]):
+        bad = mesh.folded(V)
+        total = float(bad.sum())
+        worst = total + HARD * float((bad >= 1).sum())
+        if worst < fewest:
+            kept, fewest = (V, loose), worst
+        best, since = (total, 0) if total < .97 * best else (best, since + 1)
+        if not total or since > STALL:
+            break                   # ya no mejora
+        w = np.zeros(len(V))
+        np.maximum.at(w, mesh.F.ravel(), np.repeat(bad, 4))
+        for _ in range(2):          # abre también lo que rodea al pliegue
+            w = np.maximum(w, mesh.mean(w))
+        w[rim] *= EDGE
+        loose = np.minimum(loose + .3 * w, 1)
+        free = np.flatnonzero(loose)
+        U, _ = lay(V + .8 * w[:, None] * (mesh.mean(V) - V), loose, free)
+        V = V.copy()
+        V[free] = U[free]
+    V, loose = kept
+    # Último repaso, solo en las que siguen del revés. En el primer nivel hay más holgura:
+    # las caras son grandes, no se nota, y los siguientes vuelven a apoyarse.
+    wrong = mesh.folded(V) >= 1
+    if not wrong.any():
+        return kept
+    ids = np.unique(mesh.F[wrong])
+    for _ in range(3):                      # basta con su entorno
+        ids = np.unique(mesh.F[np.isin(mesh.F, ids).any(1)])
+    faces = np.flatnonzero(np.isin(mesh.F, ids).any(1))
+    ids, F = np.unique(mesh.F[faces], return_inverse=True)
+    part = _Level(F.reshape(-1, 4), None)
+    P, own, wrong = V[ids], own[ids], wrong[faces]
+    left, since = wrong.sum(), 0
+    for _ in range(LAST):
+        move = np.unique(part.F[wrong])
+        U = P[move] + .6 * (part.mean(P)[move] - P[move])
+        d, n = near.nearest(U, own[move])
+        room = WIDE[len(levels) > 1] * near.size[own[move]]
+        P = P.copy()
+        P[move] = U - (d - np.clip(d, -room, room))[:, None] * n
+        wrong = part.folded(P) >= 1
+        since += 1
+        if wrong.sum() < left:
+            left, since = wrong.sum(), 0
+            V = V.copy()
+            V[ids] = P
+            kept = V, loose
+        if not wrong.any() or since > STALL:
+            break
+    return kept
