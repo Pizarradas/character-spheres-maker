@@ -27,6 +27,12 @@ The add-on is called **Body Spheres** inside Blender.
 
 ![The ten stylized characters: spheres and skin](docs/images/personajes.png)
 
+## See it in action
+
+[![An animated fox in a shirt walking on a blue set](https://pizarradas.github.io/character-spheres-fox/medios/compartir-en.png)](https://pizarradas.github.io/character-spheres-fox/en/)
+
+This fox was built from 369 spheres with Body Spheres and AI, then rigged and animated. The [project page](https://pizarradas.github.io/character-spheres-fox/en/) shows the process, a mesh comparison and the files to download. Also in [Spanish](https://pizarradas.github.io/character-spheres-fox/), [French](https://pizarradas.github.io/character-spheres-fox/fr/) and [Chinese](https://pizarradas.github.io/character-spheres-fox/zh/).
+
 ## Installation
 
 You need Blender 4.2 or later. Automated tests run on Blender 5.2.
