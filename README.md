@@ -1,6 +1,6 @@
 # Character Spheres Maker
 
-Create characters, animals and creatures in Blender from spheres. You place **spheres**, each one connected to its parent by link spheres, and the add-on turns them into a **light all-quad mesh** that follows the structure, ready to sculpt.
+A Blender add-on for blocking out characters and animals with spheres. You place the spheres, the add-on links each one to its parent with more spheres, and you get a light all-quad mesh that follows the structure and is ready to sculpt.
 
 *The add-on interface and the linked docs are currently in Spanish. Button names below are shown as they appear in Blender, with their English meaning in parentheses.*
 
@@ -10,14 +10,19 @@ The add-on is called **Body Spheres** inside Blender.
 
 ## Features
 
-- **Spheres only.** Everything the add-on creates is made of round spheres and the links between them: eleven base figures, four jointed mannequins and ten stylized characters with six body shapes. Or start from a single sphere.
-- **Light skin.** Quads that follow the body, with density from 1 to 6. Fingers and legs never merge with each other.
-- **Modeling aids:** eye and mouth sockets, filled folds, support spheres for joints and a structure check.
-- **Joint recognition.** When you rotate, the body bends at the elbow or knee, wherever you pull from.
-- **Six poses** for figures with two arms and two legs, and free rotation for everything else.
-- **Complete hands and feet**, with every finger and toe articulated.
-- **Other finishes:** blended skin, separate masses or a jointed mannequin.
-- **Quad mesh output**, with an optional skeleton or editable subdivision levels.
+Everything you create is made of round spheres and the links between them. Start from a single sphere, or from one of these:
+
+- 11 base figures: woman, man, minotaur and eight animals
+- 4 jointed mannequins
+- 10 stylized characters, each available in six body shapes
+
+The light skin is a quad mesh with density from 1 to 6. It follows the sphere structure, so fingers and legs don't merge with each other. You can also switch to a blended skin, separate masses or a jointed mannequin.
+
+When you rotate part of a limb, it bends at the elbow or knee, wherever you pull from. Hands and feet are complete, and every finger and toe is articulated. Figures with two arms and two legs also come with six preset poses; anything else you pose by rotating it freely.
+
+There are tools to add eye and mouth sockets, fill in folds, and put support spheres around joints. A structure check warns you about spots that would give a pinched mesh.
+
+When you're done, convert the figure to a regular quad mesh. You can add a skeleton or keep the density levels as editable subdivision levels.
 
 ![The six poses on the woman, the man and the minotaur](docs/images/poses.png)
 
@@ -31,7 +36,7 @@ The add-on is called **Body Spheres** inside Blender.
 
 [![An animated fox in a shirt walking on a blue set](https://pizarradas.github.io/character-spheres-fox/medios/compartir-en.png)](https://pizarradas.github.io/character-spheres-fox/en/)
 
-This fox was built from 369 spheres with Body Spheres and AI, then rigged and animated. The [project page](https://pizarradas.github.io/character-spheres-fox/en/) shows the process, a mesh comparison and the files to download. Also in [Spanish](https://pizarradas.github.io/character-spheres-fox/), [French](https://pizarradas.github.io/character-spheres-fox/fr/) and [Chinese](https://pizarradas.github.io/character-spheres-fox/zh/).
+This fox was built from 369 spheres with Body Spheres and AI, then rigged and animated. The [project page](https://pizarradas.github.io/character-spheres-fox/en/) walks through the process, compares the meshes and has the files to download. It's also in [Spanish](https://pizarradas.github.io/character-spheres-fox/), [French](https://pizarradas.github.io/character-spheres-fox/fr/) and [Chinese](https://pizarradas.github.io/character-spheres-fox/zh/).
 
 ## Installation
 
@@ -46,7 +51,7 @@ You need Blender 4.2 or later. Automated tests run on Blender 5.2.
 1. Click **Figura de esferas** (Sphere figure) and choose Mujer (Woman), Hombre (Man) or Minotauro (Minotaur).
 2. Click **Editar esferas** (Edit spheres), then press **R**. Drag a forearm or a leg.
 3. Switch to **Piel** (Skin) and raise **Densidad** (Density) to go from the light mesh to a smooth surface.
-4. Use **Pasar a malla** (Convert to mesh) to get a regular Blender object.
+4. In the **Pasar a malla** (Convert to mesh) panel, click **Crear malla** (Create mesh) to get a regular Blender object. Your spheres are kept, just hidden.
 
 The [user guide](docs/guia-de-uso.md) explains every tool.
 
@@ -71,7 +76,7 @@ The first three layers only use numpy and work without Blender. See [architectur
 | Document | What it covers |
 | --- | --- |
 | [User guide](docs/guia-de-uso.md) | Creating, posing and converting figures |
-| [Architecture](docs/arquitectura.md) | Understanding the code and its design decisions |
+| [Architecture](docs/arquitectura.md) | How the code is organized and why |
 | [Extending the catalog](docs/ampliar.md) | Adding bodies, animals, poses or parts |
 | [Development](docs/desarrollo.md) | Testing, packaging and publishing |
 | [Changelog](CHANGELOG.md) | Version history |
