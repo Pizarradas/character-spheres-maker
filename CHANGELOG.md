@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## [0.17.1] - 2027-01-02
+
+- La piel ligera conserva las piezas sueltas, como ojos y placas. Antes desaparecían sin avisar.
+- **Actualizar malla** coloca mejor el color y el relieve en rodillas y codos muy doblados, y ya no confunde el muslo con la pantorrilla cuando se tocan.
+
 ## [0.17.0] - 2027-01-02
 
 - **Manos más naturales** en Mujer, Hombre y Minotauro. La palma se ensancha hasta los nudillos, que van en arco; los dedos son más finos y se afinan hacia la yema, y el pulgar nace de una base carnosa. La piel ligera se cruza la mitad que antes en la mano.

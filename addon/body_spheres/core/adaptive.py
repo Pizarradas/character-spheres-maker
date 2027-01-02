@@ -53,7 +53,25 @@ def adaptive_mesh(tree, density=3, spans=1.0, smooth=1, web=0.0):
         V, loose = _settle(V, own, near, smooth, spread(loose), levels)
         if twin is not None:        # los redondeos no deben separar los dos lados
             V, loose = (V + V[twin] * FLIP) / 2, (loose + loose[twin]) / 2
-    return V, F, own
+    return _add_loose(tree, density, V, F, own)
+
+
+def _add_loose(tree, density, V, F, own):
+    """Añade las piezas sueltas (ojos, placas), que no se funden con la piel: cada una es
+    un cubo dividido como el resto y llevado a su forma."""
+    ids = np.flatnonzero(tree.V == 2)
+    if not len(ids):
+        return V, F, own
+    P = np.array(list(itertools.product((-1.0, 1.0), repeat=3))) / np.sqrt(3)
+    Q = np.array([(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+    one = np.zeros(len(P), int)
+    for _ in range(density - 1):
+        P, Q, one = _subdivide(P, Q, one, one[:1])[:3]
+        P = P / _length(P)[:, None]
+    E, n = tree.shapes(), len(V)
+    return (np.concatenate([V] + [tree.C[i] + P @ E[i].T for i in ids]),
+            np.concatenate([F] + [Q + n + k * len(P) for k in range(len(ids))]),
+            np.concatenate([own] + [np.full(len(P), i) for i in ids]))
 
 
 def _unit(v):
