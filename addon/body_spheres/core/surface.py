@@ -9,7 +9,7 @@ def skin_mesh(tree, resolution=160, blend=0.6, smooth=4, curve=1.0, quick=False)
     """Piel continua: cadenas fundidas + surface nets (todo quads).
     `quick`: aproximada, para refrescar mientras se arrastra."""
     h, rho, _, ln, sub = prepare(tree, resolution, curve, quick)
-    K = [np.float32(1.3 * blend * r) for r in ln.start]
+    K = ln.reach(blend)
     KC = [np.float32(1.3 * blend * r) for _, _, r, _ in ln.carve]
     sym = tree.is_symmetric()
     V, F = solve_surface(sub, ln, K, KC, h, rho, sym, smooth, quick)

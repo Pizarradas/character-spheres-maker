@@ -13,11 +13,13 @@ class Tree:
     V: 0 esfera normal, 1 volumen que suma, -1 volumen que hunde,
     2 pieza aparte (ojos, nariz, dientes: ni se funde ni se hunde),
     J: junta del maniquí (corte: 0 auto, 1 sí, -1 no, -2 unida a su padre; arco),
-    N: nombre del volumen. Un volumen cuelga de la esfera donde acaba su
+    N: nombre del volumen, F: pliegue de las ramas que nacen aquí (0 marcado, 1 el de
+    la figura, 2 muy suave), U: identidad, para reconocer la misma esfera después de
+    editar (0 sin asignar). Un volumen cuelga de la esfera donde acaba su
     tramo: no crea tramo ni tiene hijos, pero sigue todos sus movimientos."""
 
     def __init__(self, C=(), R=(), P=(), M=(), S=None, Q=None, T=None, V=None, N=None,
-                 J=None):
+                 J=None, F=None, U=None):
         self.C = np.array(C, dtype=float).reshape(-1, 3)
         self.R = np.array(R, dtype=float).reshape(-1)
         self.P = np.array(P, dtype=int).reshape(-1)
@@ -30,16 +32,18 @@ class Tree:
         self.V = np.zeros(n, int) if V is None else np.array(V, int).reshape(-1)
         self.N = [''] * n if N is None else list(N)
         self.J = np.zeros((n, 2)) if J is None else np.array(J, float).reshape(-1, 2)
+        self.F = np.ones(n) if F is None else np.array(F, float).reshape(-1)
+        self.U = np.zeros(n, int) if U is None else np.array(U, int).reshape(-1)
 
     def __len__(self):
         return len(self.R)
 
     def copy(self):
         return Tree(self.C, self.R, self.P, self.M, self.S, self.Q, self.T, self.V, self.N,
-                    self.J)
+                    self.J, self.F, self.U)
 
     def _append(self, co, r, parent, mirror=-1, shape=(1, 1, 1), q=(1, 0, 0, 0), tag='',
-                vol=0, name='', cut=(0, 0)):
+                vol=0, name='', cut=(0, 0), fold=1.0):
         self.C = np.vstack([self.C, np.asarray(co, float)[None]])
         self.R = np.append(self.R, r)
         self.P = np.append(self.P, parent)
@@ -50,12 +54,14 @@ class Tree:
         self.V = np.append(self.V, vol)
         self.N.append(name)
         self.J = np.vstack([self.J, np.asarray(cut, float)[None]])
+        self.F = np.append(self.F, fold)
+        self.U = np.append(self.U, 0)
         return len(self.R) - 1
 
     def _append_mirror(self, i, parent):
         j = self._append(self.C[i] * FLIP, self.R[i], parent, i,
                          self.S[i], self.Q[i] * QFLIP, self.T[i], self.V[i], self.N[i],
-                         self.J[i])
+                         self.J[i], self.F[i])
         self.M[i] = j
         return j
 
@@ -212,6 +218,7 @@ class Tree:
         self.V = self.V[keep]
         self.N = [self.N[k] for k in keep]
         self.J = self.J[keep]
+        self.F, self.U = self.F[keep], self.U[keep]
         self.P = np.array([remap.get(int(p), -1) for p in self.P[keep]], int)
         self.M = np.array([remap.get(int(m), -1) for m in self.M[keep]], int)
         return remap

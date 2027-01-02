@@ -1,5 +1,16 @@
 # Historial de cambios
 
+## [0.16.0] - 2027-01-02
+
+Volver a las esferas ya no cuesta el trabajo hecho en la malla. Las figuras guardadas se abren igual y su piel no cambia.
+
+- **Actualizar malla.** Rehace una malla con los cambios de sus esferas y conserva lo esculpido, los colores, las máscaras, los pesos, los materiales y los modificadores. Funciona aunque cambies la pose, las proporciones, la densidad o el acabado. Guarda oculta la versión anterior.
+- **Volver a las esferas.** Desde la malla, enseña sus esferas para editarlas.
+- **Pliegue.** Cada esfera de la que nacen varias ramas puede marcar más o menos su unión: nudillos marcados y hombros suaves en la misma figura.
+- En el acabado Por piezas, una cuenca en la primera esfera o en un estrechamiento ya se abre. Antes la tapaba la pieza de al lado.
+
+«Actualizar malla» solo sirve para mallas creadas desde esta versión.
+
 ## [0.15.0] - 2026-12-30
 
 Repaso a fondo de la piel ligera y de las poses. Las esferas guardadas no cambian; la piel de algunas figuras varía un poco al recalcularse.

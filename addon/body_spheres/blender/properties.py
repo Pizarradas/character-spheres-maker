@@ -103,6 +103,14 @@ def _s_seam(self, k, v):
     _edit(self, fn)
 
 
+def _s_fold(self, v):
+    def fn(t, i, sym):
+        for j in (i, t.pair(i) if sym else -1):
+            if j >= 0:
+                t.F[j] = v
+    _edit(self, fn)
+
+
 def _g_sign(self):
     n = _sel(self)
     return 0 if n is None else {-1: 1, 2: 2}.get(n.volume, 0)
@@ -144,6 +152,8 @@ class BSNode(bpy.types.PropertyGroup):
     volume: IntProperty(default=0)
     label: StringProperty()
     seam: FloatVectorProperty(size=2, default=(0, 0))
+    fold: FloatProperty(default=1)
+    uid: IntProperty(default=0)
 
 
 def _head_poll(self, ob):
@@ -234,6 +244,10 @@ class BSObject(bpy.types.PropertyGroup):
     sel_arch: FloatProperty(
         name="Arco", get=lambda s: _g_seam(s)[1], set=lambda s, v: _s_seam(s, 1, v),
         min=-2, max=2, step=2, description="Curva la junta hacia arriba o hacia abajo")
+    sel_fold: FloatProperty(
+        name="Pliegue", get=lambda s: getattr(_sel(s), "fold", 1.0), set=_s_fold, min=0, max=2, step=5,
+        description="Cómo se unen las ramas que nacen de esta esfera: 0 marca el pliegue, "
+                    "1 sigue el ajuste de la figura y 2 lo rellena del todo")
     show_groups: BoolProperty(
         name="Colorear grupos", default=False, update=_refresh,
         description="Cada parte de un color. Son los mismos grupos (face sets) "
@@ -248,6 +262,9 @@ class BSObject(bpy.types.PropertyGroup):
         description="Malla de tu cabeza. No se modifica: solo se coloca y escala el objeto")
     head_on: BoolProperty(default=False, update=_refresh)
     head_matrix: FloatVectorProperty(size=16)
+    # en las mallas creadas: sus esferas y cómo eran al crearla
+    source: PointerProperty(type=bpy.types.Object)
+    origin: StringProperty()
 
 
 TOOLS = [

@@ -32,6 +32,8 @@ pip install bpy==5.2.3
 | `test_review.py` | Avisos sobre la estructura |
 | `test_anatomy.py` | Articulaciones, poses, proporciones y piezas |
 | `test_catalog.py` | Cada figura del catálogo |
+| `test_carry.py` | Localizar cada punto en la figura anterior, pliegue y huecos por piezas |
+| `test_update.py` | Actualizar una malla sin perder lo pintado ni lo esculpido |
 | `test_blender.py` | El flujo completo dentro de Blender |
 
 Lo que no cubren: arrastrar con el ratón, los atajos y el aspecto de los paneles. Pruébalo a mano antes de publicar.

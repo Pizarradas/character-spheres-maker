@@ -27,6 +27,7 @@ Cada capa solo conoce a las que tiene a su derecha. `tests/test_architecture.py`
 | `surface` | Del campo a una malla cerrada de quads |
 | `pieces` | Reparto en masas y grupos de caras |
 | `mannequin` | Piel cortada en piezas con juntas |
+| `carry` | Dónde estaba cada punto antes de editar las esferas |
 
 ### `anatomy`: conocimiento del cuerpo
 
@@ -54,6 +55,7 @@ Casi todo son tablas de medidas: `figures`, `animals`, `mannequins`, `characters
 | `editor` | Edición directa con el ratón |
 | `operators/` | Botones, agrupados por tarea |
 | `panels`, `guides`, `materials` | Lo que se ve |
+| `transfer` | Actualizar una malla sin perder lo pintado ni lo esculpido |
 | `library`, `own_head` | Biblioteca del usuario y cabeza propia |
 
 ## Piel ligera
@@ -78,6 +80,14 @@ Es la malla de quads que sigue la estructura. El planteamiento parte del algorit
 2. `field` mide la distancia a cada cadena y funde las que nacen unas de otras.
 3. `surface` extrae la malla: una pasada gruesa localiza la superficie y otra fina solo trabaja cerca de ella.
 4. En el maniquí, manos y pies se calculan aparte con 2,1 veces más detalle, porque un dedo apenas ocupa dos celdas de la rejilla general.
+
+## Actualizar una malla
+
+Al crearla, la malla guarda dos cosas: la forma de partida de cada vértice (atributo `bs_base`) y una copia del árbol. Lo esculpido es la diferencia entre la malla y su forma de partida.
+
+1. Cada esfera tiene una identidad (`uid`), que no cambia al borrar o añadir otras.
+2. `carry` mide cada punto de la piel nueva desde su tramo más cercano y lo coloca en el mismo sitio del árbol antiguo.
+3. Si las caras son las mismas, `transfer` mueve los vértices y no toca nada más. Si no, busca el punto en la malla anterior y copia de allí el relieve y los datos.
 
 ## Estructura y volumen
 
@@ -106,5 +116,7 @@ El **lado** de una esfera lo da `Tree.sides`: se decide donde nace la extremidad
 - `review` usa umbrales ajustados con las figuras incluidas: puede callar problemas leves.
 - Las poses predefinidas no cubren cuadrúpedos.
 - No se pueden marcar articulaciones a mano.
+- Al actualizar una malla con otras caras se pierden las UV, las costuras y los pliegues de arista, y el esqueleto no se recoloca.
+- Una malla creada guarda un enlace a sus esferas: si la llevas a otro archivo, van con ella.
 - El esqueleto trata cada mano como una pieza en el acabado de maniquí.
 - La piel es una base para esculpir, no anatomía detallada.

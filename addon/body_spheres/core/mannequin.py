@@ -92,7 +92,7 @@ def _fine_piece(tree, nodes, h, tall, blend, smooth, curve, gap):
     new = {k: n for n, k in enumerate(ids)}
     t = Tree(tree.C[ids], tree.R[ids], [new.get(int(tree.P[k]), -1) for k in ids],
              [-1] * len(ids), tree.S[ids], tree.Q[ids], [tree.T[k] for k in ids],
-             tree.V[ids], [tree.N[k] for k in ids], tree.J[ids])
+             tree.V[ids], [tree.N[k] for k in ids], tree.J[ids], tree.F[ids])
     lo, hi = t.bounds()
     V, F, G, own, _ = _mannequin(t, float((hi - lo).max()) / h, blend, smooth, curve,
                                  False, gap, tall, True)
@@ -109,7 +109,7 @@ def _mannequin(tree, resolution, blend, smooth, curve, quick, gap, tall=None, en
     """Devuelve también las esferas de cada grupo y el tamaño de celda."""
     h, rho, E, ln, sub = prepare(tree, resolution, curve, quick or end, True)
     piece, n = split_pieces(tree, ln)
-    K = [np.float32(1.3 * blend * r) for r in ln.start]
+    K = ln.reach(blend)
     KC = [np.float32(1.3 * blend * r) for _, _, r, _ in ln.carve]
     lo, hi = tree.bounds()
     tall = tall or float((hi - lo).max())
