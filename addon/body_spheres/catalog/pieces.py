@@ -2,6 +2,7 @@
 """Piezas incluidas: manos, pies, cabezas, orejas..."""
 from ..anatomy.attach import extract
 from ..anatomy.labels import FRONT
+from .figures import figure
 from .humanoid import humanoid
 from .mannequins import mannequin
 
@@ -26,7 +27,9 @@ def loose_piece(tag, rows, pairs):
 
 def builtin():
     out = {}
-    for n, key, name in ((4, 'hand5', "Mano de 5 dedos"), (3, 'hand4', "Mano de 4 dedos (cartoon)"),
+    t = figure('WOMAN')
+    out['hand5'] = ("Mano de 5 dedos", extract(t, t.T.index('hand')))
+    for n, key, name in ((3, 'hand4', "Mano de 4 dedos (cartoon)"),
                          (0, 'mitten', "Manopla")):
         t = humanoid(n)
         out[key] = (name, extract(t, t.T.index('hand')))

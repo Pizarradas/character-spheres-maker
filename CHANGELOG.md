@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## [0.17.0] - 2027-01-02
+
+- **Manos más naturales** en Mujer, Hombre y Minotauro. La palma se ensancha hasta los nudillos, que van en arco; los dedos son más finos y se afinan hacia la yema, y el pulgar nace de una base carnosa. La piel ligera se cruza la mitad que antes en la mano.
+- La pieza **Mano de 5 dedos** usa esta misma mano.
+
+Las figuras guardadas conservan la suya. Para cambiarla, elige la mano y coloca **Mano de 5 dedos** desde Piezas.
+
 ## [0.16.0] - 2027-01-02
 
 Volver a las esferas ya no cuesta el trabajo hecho en la malla. Las figuras guardadas se abren igual y su piel no cambia.
