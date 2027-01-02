@@ -119,3 +119,29 @@ def test_fold_travels_with_the_structure():
     old = figure_to_dict(t, ())
     del old['F']                    # archivo de una versión anterior
     assert (dict_to_figure(old).F == 1).all()
+
+
+def _limb(bend):
+    """Una pierna con la rodilla en el origen, doblada `bend` grados."""
+    a = np.radians(bend)
+    t = Tree([(0, 0, 2)], [.3], [-1], [0])
+    t.add(0, (0, 0, 0), .25, True)
+    t.add(1, (0, 2 * np.sin(a), -2 * np.cos(a)), .2, True)
+    return named(t)
+
+
+@pytest.mark.parametrize("bend", [40, 80, 120, 150])
+def test_outside_of_a_bent_joint_stays_on_the_joint(bend):
+    """La rótula sigue en la rodilla: su abanico no resbala hacia la pantorrilla."""
+    a = np.radians(np.linspace(0, bend, 9))
+    P = .25 * np.stack([0 * a, -np.cos(a), -np.sin(a)], 1)
+    at = Carry(_limb(bend), _limb(0))(P, P / .25)[0]
+    assert np.abs(at[:, 2]).max() < .1 and (at[:, 1] < -.2).all()
+
+
+def test_limbs_that_touch_are_not_mixed_up():
+    """Con las normales, la piel del muslo no se busca en la pantorrilla que lo toca."""
+    new = _limb(168)
+    P = np.array([(0, .15, 1.)])          # cara de atrás del muslo, ya dentro de la otra
+    plain, sure = (Carry(new, _limb(0))(P, N)[0][0] for N in (None, np.array([(0, 1., 0)])))
+    assert plain[2] < 0 < sure[2]

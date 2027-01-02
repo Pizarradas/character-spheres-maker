@@ -131,7 +131,7 @@ def update(ob, tree, me):
     old = ob.data
     carry = Carry(tree, origin_tree(ob))
     V = read(me.vertices, "co", 3).astype(float)
-    at, M, s, size = carry(V)
+    at, M, s, size = carry(V, read(me.vertex_normals, "vector", 3))
     base = read(old.attributes[BASE].data, "vector", 3)
     co = read(old.vertices, "co", 3)
     F = _faces(old)

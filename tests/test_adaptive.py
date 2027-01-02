@@ -206,6 +206,8 @@ def test_skin_does_not_leave_the_spheres(kind):
     """Abrir pliegues no puede deformar la figura: ni hundir el torso ni cerrar la boca."""
     t = ALL[kind]()
     V, _, own = adaptive_mesh(t, 3)
+    skin = t.V[own] != 2            # las piezas sueltas no forman parte de la piel
+    V, own = V[skin], own[skin]
     near = _Envelope(t)
     far = np.abs(near.nearest(V, own)[0]) / near.size[own]
     assert np.percentile(far, 99) < .06 and (far > .1).mean() < .01
@@ -319,3 +321,26 @@ def test_sisters_in_the_same_direction():
     t.add(0, (.2, 0, 0), .3, True)
     t.add(0, (.6, 0, 0), .2, True)
     assert bad_edges(adaptive_mesh(t, 2)[1]) == 0
+
+
+@pytest.mark.parametrize("density", [1, 2, 3, 4])
+def test_loose_pieces_are_kept(density):
+    """Ojos y placas no se funden, pero tampoco desaparecen."""
+    t = Tree([(0, 0, 0)], [1.], [-1], [0])
+    t.add(0, (0, 0, 1.5), .8, True)
+    plain = adaptive_mesh(t, density)
+    t.add_volume(1, (.4, -.7, 1.7), .2, True, 2, (1.3, .8, 1))
+    V, F, own = adaptive_mesh(t, density)
+    eyes = np.flatnonzero(t.V == 2)
+    assert len(eyes) == 2 and bad_edges(F) == 0
+    assert np.allclose(V[:len(plain[0])], plain[0]), "el resto de la piel no cambia"
+    for i in eyes:
+        f = F[own[F[:, 0]] == i]
+        c = V[f]
+        n = np.cross(c[:, 2] - c[:, 0], c[:, 3] - c[:, 1])
+        assert len(f) == 6 * 4 ** (density - 1)
+        assert (np.einsum('ij,ij->i', n, c.mean(1) - t.C[i]) > 0).all(), "caras hacia fuera"
+        on = np.linalg.solve(t.shapes()[i], (V[own == i] - t.C[i]).T)
+        assert np.allclose(np.linalg.norm(on, axis=0), 1)
+    a, b = (V[own == i] for i in eyes)
+    assert np.allclose(sorted(map(tuple, (a * (-1, 1, 1)).round(9))), sorted(map(tuple, b.round(9))))
