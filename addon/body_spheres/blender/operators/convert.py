@@ -3,11 +3,12 @@
 import bmesh
 import bpy
 import numpy as np
-from bpy.props import BoolProperty
+from bpy.props import BoolProperty, StringProperty
 from mathutils import Vector
 
 from ...anatomy import labels
 from ...core import surface
+from .. import transfer
 from ..figure import (
     build_skin,
     fill_mesh,
@@ -19,6 +20,20 @@ from ..figure import (
     to_object_mode,
     visible_tree,
 )
+
+
+def skin_data(src, tree):
+    """Malla definitiva de la figura, con sus grupos y el cuello abierto si lleva cabeza propia."""
+    s = src.body_spheres
+    V, F, g = build_skin(s, tree, s.resolution, clean=True)
+    me = bpy.data.meshes.new(src.name + "_malla")
+    fill_mesh(me, V, F)
+    add_face_sets(me, g)
+    full = load_tree(src)
+    neck = neck_node(full) if head_active(src) else -1
+    if neck >= 0:
+        open_neck(me, full, neck)
+    return me, surface.bad_edges(F), neck
 
 
 def open_neck(me, t, n):
@@ -61,19 +76,14 @@ Las esferas se conservan ocultas y puedes crear otra cuando quieras"""
     def execute(self, context):
         src = context.object
         s = src.body_spheres
+        transfer.name_spheres(src)
         t = visible_tree(src, load_tree(src))
-        V, F, g = build_skin(s, t, s.resolution, clean=True)
-        bad = surface.bad_edges(F)
-        me = bpy.data.meshes.new(src.name + "_malla")
-        fill_mesh(me, V, F)
-        add_face_sets(me, g)
-        full = load_tree(src)
-        neck = neck_node(full) if head_active(src) else -1
-        if neck >= 0:
-            open_neck(me, full, neck)
+        me, bad, neck = skin_data(src, t)
         ob = link_result(context, src, me)
         if self.levels and s.join == 'ADAPTIVE' and s.density > 1 and neck < 0:
             split_levels(ob)
+        else:
+            transfer.remember(src, ob, t)
         if self.armature and t.segments():
             if not self._rig(context, src, ob, t, s.join not in ('FUSED', 'ADAPTIVE')):
                 self.report({'WARNING'}, "Esqueleto creado, pero fallaron los pesos automáticos")
@@ -207,4 +217,82 @@ class BS_OT_keep(bpy.types.Operator):
         return {'FINISHED'}
 
 
-CLASSES = (BS_OT_convert, BS_OT_keep)
+def show_only(context, ob, other):
+    """Enseña y elige `ob`, y oculta `other`."""
+    other.hide_set(True)
+    ob.hide_set(False)
+    for o in context.selected_objects:
+        o.select_set(False)
+    ob.select_set(True)
+    context.view_layer.objects.active = ob
+
+
+class BS_OT_update(bpy.types.Operator):
+    """Rehace la malla con los cambios de las esferas y conserva lo que has pintado y esculpido,
+además de materiales, pesos y modificadores. Guarda oculta la versión anterior"""
+    bl_idname = "body_spheres.update_mesh"
+    bl_label = "Actualizar malla"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    target: StringProperty(options={'HIDDEN'})
+    keep_old: BoolProperty(name="Guardar la anterior", default=True,
+                           description="Deja una copia oculta de la malla tal como estaba")
+
+    @classmethod
+    def poll(cls, context):
+        ob = context.object
+        return context.mode == 'OBJECT' and (transfer.is_linked(ob) or is_spheres(ob))
+
+    def execute(self, context):
+        ob = bpy.data.objects.get(self.target) if self.target else context.object
+        if is_spheres(ob):
+            ob = next(iter(transfer.meshes_of(ob)), None)
+        if not transfer.is_linked(ob):
+            self.report({'WARNING'}, "Esta figura aún no tiene malla: usa «Crear malla»")
+            return {'CANCELLED'}
+        why = transfer.obstacle(ob)
+        if why:
+            self.report({'WARNING'}, why)
+            return {'CANCELLED'}
+        src = ob.body_spheres.source
+        transfer.name_spheres(src)
+        t = visible_tree(src, load_tree(src))
+        if not transfer.shares_spheres(ob, t):
+            self.report({'WARNING'}, "No queda ninguna esfera de las que formaron esta malla")
+            return {'CANCELLED'}
+        if self.keep_old:
+            transfer.backup(ob)
+        uv = len(ob.data.uv_layers) > 0
+        me, bad, _ = skin_data(src, t)
+        same = transfer.update(ob, t, me)
+        transfer.link(src, ob, t)
+        show_only(context, ob, src)
+        notes = []
+        if uv and not same:
+            notes.append("hay que rehacer las UV")
+        if any(m.type == 'ARMATURE' for m in ob.modifiers):
+            notes.append("el esqueleto sigue como estaba: si has movido articulaciones, ajústalo")
+        if bad:
+            notes.append(f"{bad} aristas sin cerrar bien")
+        self.report({'WARNING' if notes else 'INFO'}, "; ".join(
+            [f"Malla actualizada: {len(ob.data.vertices)} vértices", *notes]))
+        return {'FINISHED'}
+
+
+class BS_OT_to_spheres(bpy.types.Operator):
+    """Vuelve a las esferas de esta malla para cambiarlas. La malla se queda oculta"""
+    bl_idname = "body_spheres.to_spheres"
+    bl_label = "Volver a las esferas"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    @classmethod
+    def poll(cls, context):
+        return context.mode == 'OBJECT' and transfer.is_linked(context.object)
+
+    def execute(self, context):
+        ob = context.object
+        show_only(context, ob.body_spheres.source, ob)
+        return {'FINISHED'}
+
+
+CLASSES = (BS_OT_convert, BS_OT_update, BS_OT_to_spheres, BS_OT_keep)

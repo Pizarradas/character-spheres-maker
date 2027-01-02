@@ -10,6 +10,7 @@ from .editor import SHAPING, tool_help
 from .figure import head_active, is_spheres
 from .library import library
 from .properties import TOOLS
+from .transfer import is_linked, meshes_of
 
 BUILTIN = [("Manos", (('hand5', "5 dedos"), ('hand4', "4 dedos"), ('mitten', "Manopla"))),
            ("Mano articulada", (('hand_thin', "Fina"), ('hand_wide', "Ancha"))),
@@ -57,6 +58,13 @@ class BS_PT_panel(Side, bpy.types.Panel):
         lay = self.layout
         ob = context.object
         if not is_spheres(ob):
+            if is_linked(ob) and context.mode == 'OBJECT':
+                box = lay.box()
+                box.label(text=f"Malla de {ob.body_spheres.source.name}", icon='MESH_DATA')
+                col = box.column(align=True)
+                col.scale_y = 1.3
+                col.operator("body_spheres.to_spheres", icon='LOOP_BACK')
+                col.operator("body_spheres.update_mesh", icon='FILE_REFRESH').target = ob.name
             lay.label(text="¿Con qué empezamos?")
             new_buttons(lay)
             return
@@ -150,6 +158,8 @@ class BS_PT_sphere(Child, bpy.types.Panel):
             lay.operator("body_spheres.support", icon='CONSTRAINT_BONE')
             if s.pure:
                 lay.operator("body_spheres.volume_add", text="Abrir cuenca", icon='REMOVE').sign = 'CARVE'
+            if sum(k.parent == s.active and not k.volume for k in s.nodes) > 1:
+                lay.prop(s, "sel_fold", slider=True)
             lay.prop(s, "sel_tag")
             if s.join == 'CUT':
                 lay.row().prop(s, "sel_cut", expand=True)
@@ -357,6 +367,13 @@ class BS_PT_convert(Child, bpy.types.Panel):
         if s.join == 'ADAPTIVE' and s.density > 1:
             op = col.operator("body_spheres.convert", text="Crear malla con niveles", icon='MOD_MULTIRES')
             op.armature, op.levels = False, True
+        made = meshes_of(context.object)
+        if made:
+            col = self.layout.column(align=True)
+            col.label(text="Conservar lo pintado y esculpido")
+            for ob in made[:5]:
+                col.operator("body_spheres.update_mesh", text=f"Actualizar {ob.name}",
+                             icon='FILE_REFRESH').target = ob.name
 
 
 class BS_PT_more(Child, bpy.types.Panel):

@@ -593,7 +593,8 @@ class _Envelope:
 
     def __init__(self, tree, web=0.0):
         t = tree
-        self.web = web
+        # relleno de cada ramificación: el de la figura, llevado hacia 0 o hacia 1
+        self.web = np.where(t.F <= 1, web * t.F, web + (1 - web) * (np.minimum(t.F, 2) - 1))
         self.E, self.C = t.shapes(), t.C
         self.R = np.cbrt(np.linalg.det(self.E))
         self.round = bool(np.ptp(t.S, axis=1).max() < 1e-6) if len(t) else True
@@ -680,10 +681,10 @@ class _Envelope:
         """Fuerza del relleno en cada punto: entera junto a la ramificación y nula
         más allá, donde las ramas ya van por separado."""
         k = self.fork[own]
-        if not self.web:
+        if not self.web.any():
             return np.zeros(len(P))
         far = _length(P - self.C[k]) / self.R[k]
-        return np.where(k < 0, 0, self.web * np.clip((REACH - far) / (REACH - 1), 0, 1))
+        return np.where(k < 0, 0, self.web[k] * np.clip((REACH - far) / (REACH - 1), 0, 1))
 
     def _segment(self, P, p, i):
         """Distancia y salida de cada punto respecto a su tramo p→i."""

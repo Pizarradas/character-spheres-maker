@@ -49,6 +49,8 @@ En **Piel** eliges el acabado:
 | Por piezas | Masas separadas que se solapan. Es el de los personajes |
 | Maniquí | Silueta continua cortada por juntas finas |
 
+**Pliegue.** Al elegir una esfera de la que nacen varias ramas aparece este ajuste: 0 marca la unión, 1 sigue el de la figura y 2 la rellena. Sirve para tener nudillos marcados y hombros suaves. No actúa a lo largo de una misma cadena. En la piel ligera, bajar de 1 solo se nota si la figura tiene **Relleno**.
+
 **Cuencas.** Una cuenca hunde la malla y crea bucles a su alrededor: sirve para ojos, boca u orificios. **Piezas > Cuencas de ojos y boca** las coloca todas; con **V** abres una donde quieras. Las figuras de esferas ya las traen; para quitar una, bórrala con Alt + clic en la vista Esferas. En el acabado Ligera se ven limpias desde densidad 3.
 
 **Pasar a solo esferas** convierte una figura de una versión anterior, con formas y volúmenes. Los elimina, así que revisa el resultado. Puedes deshacerlo.
@@ -112,6 +114,19 @@ En **Mi cabeza**, elige una malla y pulsa **Colocar cabeza**. Seguirá al cuello
 **Crear malla** genera un objeto normal y oculta las esferas, que se conservan. **Crear malla con esqueleto** añade además un hueso por tramo y un hueso «Raíz» que mueve toda la figura.
 
 **Crear malla con niveles** aparece con la piel ligera y densidad 2 o más. Guarda cada densidad como un nivel del modificador Multirresolución: corriges el volumen en el bajo y esculpes el detalle en el alto.
+
+### Cambiar las esferas después de esculpir
+
+1. Elige la malla y pulsa **Volver a las esferas**.
+2. Cambia la pose, el grosor o lo que necesites.
+3. En **Pasar a malla**, pulsa **Actualizar** y el nombre de tu malla.
+
+Se conserva lo esculpido, los colores, las máscaras, los pesos, los materiales y los modificadores. La versión anterior queda oculta con el nombre acabado en `_anterior`; solo se guarda la última.
+
+- **UV.** Se conservan si solo has movido o cambiado de tamaño las esferas y la malla tiene las mismas caras. Si no, Blender te avisa y hay que rehacerlas.
+- **Esqueleto.** No se mueve. Si has cambiado las articulaciones de sitio, ajústalo a mano.
+- **No se puede** con claves de forma, con niveles de Multirresolución ni después de usar Remesh. El complemento te lo dice y no toca la malla.
+- Las zonas de una esfera borrada se pierden, y las de una nueva salen sin esculpir.
 
 ## Si va lento
 

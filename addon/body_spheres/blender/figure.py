@@ -44,7 +44,10 @@ def load_tree(ob):
         ns.foreach_get(name, arr)
     J = np.empty(n * 2)
     ns.foreach_get("seam", J)
-    return tree.Tree(C, R, P, M, S, Q, [x.tag for x in ns], W, [x.label for x in ns], J)
+    F, U = np.empty(n), np.empty(n, np.int32)
+    ns.foreach_get("fold", F)
+    ns.foreach_get("uid", U)
+    return tree.Tree(C, R, P, M, S, Q, [x.tag for x in ns], W, [x.label for x in ns], J, F, U)
 
 
 def save_tree(ob, t):
@@ -54,11 +57,12 @@ def save_tree(ob, t):
         ns.remove(len(ns) - 1)
     while len(ns) < len(t):
         ns.add()
-    for n, c, r, p, m, sh, q, tag, v, name, j in zip(ns, t.C, t.R, t.P, t.M, t.S, t.Q,
-                                                  t.T, t.V, t.N, t.J):
+    for n, c, r, p, m, sh, q, tag, v, name, j, f, u in zip(ns, t.C, t.R, t.P, t.M, t.S, t.Q,
+                                                           t.T, t.V, t.N, t.J, t.F, t.U):
         n.co, n.radius, n.parent, n.mirror = c, r, int(p), int(m)
         n.shape, n.rot, n.tag = sh, q, tag
         n.volume, n.label, n.seam = int(v), name, j
+        n.fold, n.uid = f, int(u)
     if s.active >= len(t):
         s.active = -1
 

@@ -13,10 +13,15 @@ class Links:
     def __init__(self):
         self.segs, self.Ea, self.Eb = [], [], []
         self.chain, self.parent, self.start = [], [-1], [0.0]
+        self.fold = [1.0]       # pliegue de cada cadena con la suya
         self.node = [-1]        # esfera donde nace cada cadena
         self.carve = []         # volúmenes que hunden: (centro, E, tamaño, esfera)
         self.loose = []         # piezas aparte: (centro, E, índice)
         self.joins = []
+
+    def reach(self, blend):
+        """Radio con el que cada cadena se funde con la suya."""
+        return [np.float32(1.3 * blend * r * f) for r, f in zip(self.start, self.fold)]
 
     @classmethod
     def build(cls, tree, E, limbs=False):
@@ -56,6 +61,7 @@ class Links:
             if len(self.segs):          # otra raíz: figura suelta
                 self.parent.append(-1)
                 self.start.append(0.0)
+                self.fold.append(1.0)
                 self.node.append(-1)
             main = len(self.parent) - 1
             home[root] = main
@@ -90,6 +96,7 @@ class Links:
                         kids.remove(k)
                         self.parent.append(ch)
                         self.start.append(min(size[k], size[m]) * .5)
+                        self.fold.append(1.0)
                         self.node.append(-1)
                         seg(k, k, len(self.parent) - 1, E[k])
                         stack.append((k, len(self.parent) - 1, None))
@@ -112,6 +119,7 @@ class Links:
                     self.parent.append(ch)
                     f = min(1.0, size[m] / size[k])
                     self.start.append(size[k] * f)
+                    self.fold.append(float(tree.F[m]))
                     self.node.append(m)
                     new = len(self.parent) - 1
                     seg(m, k, new, E[k] * f)
@@ -127,6 +135,7 @@ class Links:
                 continue
             self.parent.append(self.chain[entering[h]] if h in entering else home[h])
             self.start.append(0.4 * min(size[v], size[h]))
+            self.fold.append(1.0)
             self.node.append(-1)
             seg(v, v, len(self.parent) - 1, E[v])
         return self

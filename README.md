@@ -22,7 +22,7 @@ When you rotate part of a limb, it bends at the elbow or knee, wherever you pull
 
 There are tools to add eye and mouth sockets, fill in folds, and put support spheres around joints. A structure check warns you about spots that would give a pinched mesh.
 
-When you're done, convert the figure to a regular quad mesh. You can add a skeleton or keep the density levels as editable subdivision levels.
+When you're done, convert the figure to a regular quad mesh. If you change the spheres later, **Actualizar malla** (Update mesh) rebuilds it and keeps your sculpting, colors, weights and materials. You can add a skeleton or keep the density levels as editable subdivision levels.
 
 ![The six poses on the woman, the man and the minotaur](docs/images/poses.png)
 

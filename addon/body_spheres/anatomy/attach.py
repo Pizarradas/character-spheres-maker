@@ -32,7 +32,7 @@ def extract(t, i):
         M=[new.get(int(t.M[k]), -1) if central else -1 for k in ids],
         S=t.S[ids].tolist(), Q=qmul(qconj(q), t.Q[ids]).tolist(),
         T=[t.T[k] for k in ids], V=t.V[ids].tolist(), N=[t.N[k] for k in ids],
-        J=t.J[ids].tolist())
+        J=t.J[ids].tolist(), F=t.F[ids].tolist())
 
 
 def attach_point(t, i, tag):
@@ -91,12 +91,13 @@ def attach(t, i, part, sym):
     n, m = len(t), len(R)
     VV, NN = part.get('V') or [0] * m, part.get('N') or [''] * m
     JJ = part.get('J') or [(0, 0)] * m
+    FF = part.get('F') or [1.0] * m
     M = np.array(part['M'], int)
     own = sym and t.is_central(p) and (M >= 0).all()
     for k in range(m):
         pk = part['P'][k]
         t._append(C[k], R[k], n + pk if pk >= 0 else p, n + M[k] if own else -1,
-                  part['S'][k], Q[k], part['T'][k], VV[k], NN[k], JJ[k])
+                  part['S'][k], Q[k], part['T'][k], VV[k], NN[k], JJ[k], FF[k])
     twin = pair if pair >= 0 else (
         p if sym and t.is_central(p) and not own and abs(C[0][0]) > .5 * R[0] else -1)
     if twin >= 0:

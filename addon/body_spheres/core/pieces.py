@@ -64,7 +64,7 @@ def _subset(ln, sub, keep, joint):
     """Links reducido a unos tramos, con las cadenas renumeradas. En la junta
     con la pieza anterior encoge un poco, para que no coincidan superficies."""
     out = Links()
-    out.parent, out.start, out.node = [], [], []
+    out.parent, out.start, out.node, out.fold = [], [], [], []
     ids = {}
     for k in keep:
         c = ln.chain[k]
@@ -72,6 +72,7 @@ def _subset(ln, sub, keep, joint):
             ids[c] = len(out.parent)
             out.parent.append(ids.get(ln.parent[c], -1))
             out.start.append(ln.start[c])
+            out.fold.append(ln.fold[c])
             out.node.append(-1)
     subs, seen = [], set()
     for a, b, Ea, Eb, c, k in sub:
@@ -125,9 +126,11 @@ def pieces_mesh(tree, resolution=160, blend=0.6, smooth=4, curve=1.0, quick=Fals
         part, subs = _subset(ln, sub, keep, joint)
         if loose is not None:
             part.loose = [loose]
-        hosts = set(tips) | {p for k in keep for p in ln.segs[k]}
-        part.carve = [x for x in ln.carve if x[3] in hosts and x[3] in tips] if keep else []
-        K = [np.float32(1.3 * blend * r) for r in part.start]
+        # Un hueco excava la pieza de su esfera y la que la continúa, pero no las ramas
+        # que nacen de ella: un hocico no se recorta con la cuenca del ojo
+        own = set(tips) | {ln.segs[k][0] for k in keep if ln.node[ln.chain[k]] != ln.segs[k][0]}
+        part.carve = [x for x in ln.carve if x[3] in own] if keep else []
+        K = part.reach(blend)
         KC = [np.float32(.5 * blend * x[2]) for x in part.carve]
         V, F = solve_surface(subs, part, K, KC, h, rho, sym and central, smooth, quick)
         if len(F):
