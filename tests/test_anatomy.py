@@ -142,9 +142,10 @@ def test_builtin_pieces_stay_symmetric(name):
 
 def test_replacing_a_hand_keeps_its_reach():
     t = humanoid.humanoid()
+    own = attach.extract(t, t.T.index("hand"))
     proportions.apply_proportion(t, "hands", 1.5)
     ids = [i for i in range(len(t)) if t.T[i] == "hand"]
     before = t.bounds(ids)
-    attach.attach(t, ids[0], pieces.builtin()["hand5"][1], True)
+    attach.attach(t, ids[0], own, True)
     after = t.bounds([i for i in range(len(t)) if t.T[i] == "hand"])
     assert np.allclose(before, after, atol=2e-3)

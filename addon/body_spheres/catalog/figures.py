@@ -11,10 +11,20 @@ from ..anatomy.labels import FRONT
 from ..core.tree import Tree
 from . import animals
 
+# Mano, en medias palmas: (a lo largo, hacia el meñique, hacia la palma, radio).
+# Medidas buscadas para que la piel ligera no se cruce ni haga escalón en los nudillos
+PALM = (.546, .024, .063, .520), (1.352, -.016, -.040, .551)
+THUMB = (.994, -.651, .198, .312), (1.50, -.98, .36, .285), (2.08, -1.24, .48, .245), (2.56, -1.36, .56, .185)
+# Nudillo (a lo largo, lado, palma), largo, grosor, cuánto se abre y cuánto se cierra.
+# Los nudillos van en arco y cada dedo se cierra un poco más que el anterior
+FINGERS = ((2.02, -.660, -.027, 1.90, .225, -.050, .10), (2.12, -.215, -.107, 2.12, .232, -.010, .14),
+           (2.04, .225, -.067, 1.96, .222, .035, .20), (1.84, .630, .043, 1.52, .192, .085, .28))
+PHALANX = (.46, .20, .96), (.30, .16, .86), (.24, 0, .70)       # parte del largo, giro y grosor
+
 
 def _hand(scale, wrist, aim):
-    """Base de la palma, de donde sale el pulgar, y nudillos, de donde salen los otros
-    cuatro dedos: con los cinco en una sola esfera sus caras se aprietan.
+    """Palma de dos esferas: de la primera sale el pulgar y de la segunda, los otros
+    cuatro dedos. Con los cinco en una sola esfera sus caras se aprietan.
     `aim`: dirección del antebrazo."""
     d = np.array(aim, float) / np.linalg.norm(aim)
     b = np.array([0, 1.0, 0]) - d * d[1]
@@ -24,15 +34,19 @@ def _hand(scale, wrist, aim):
 
     def at(along, back, inward, r):
         return (*(np.array(wrist) + (d * along + b * back + side * inward) * scale), r * scale)
-    out = {'palm': ('wrist', 'hand', (at(.42, -.02, .04, .47), at(1.36, .02, .02, .56)))}
-    for n, (y, start, long, r) in enumerate(((-.66, 1.78, 1.62, .235), (-.22, 1.90, 1.86, .245),
-                                            (.23, 1.84, 1.70, .235), (.66, 1.62, 1.34, .205))):
-        fan = y * .16
-        out[f'finger{n}'] = (('palm', 1), 'hand', (
-            at(start, y, -.04, r * 1.18), at(start + long * .46, y + fan * .5, .06, r),
-            at(start + long * .76, y + fan * .8, .20, r * .92), at(start + long, y + fan, .36, r * .74)))
-    out['thumb'] = (('palm', 0), 'hand', (
-        at(.98, -.84, .26, .33), at(1.74, -1.22, .40, .28), at(2.26, -1.38, .52, .215)))
+    out = {'palm': ('wrist', 'hand', tuple(at(*p) for p in PALM))}
+    for n, (along, back, inward, long, r, fan, curl) in enumerate(FINGERS):
+        rows = [at(along, back, inward, r * 1.10)]
+        for part, bend, size in PHALANX:
+            step = long * part
+            along += step * np.cos(curl)
+            inward += step * np.sin(curl)
+            back += step * fan
+            rows.append(at(along, back, inward, r * size))
+            fan *= .5
+            curl += bend
+        out[f'finger{n}'] = (('palm', 1), 'hand', tuple(rows))
+    out['thumb'] = (('palm', 0), 'hand', tuple(at(*p) for p in THUMB))
     return out
 
 
